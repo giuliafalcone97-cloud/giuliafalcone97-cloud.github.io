@@ -5,6 +5,7 @@
 //      PREVIEW=1 node build.mjs (also lists draft projects on the homepage)
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync, cpSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -481,12 +482,15 @@ ${paths.map((p) => `  <url><loc>${base}${p}</loc></url>`).join("\n")}
 // ---------- write ----------
 // Files that must sit at the domain root, whatever the base path.
 const ROOT_FILES = new Set(["404.html", "robots.txt", "root-index"]);
+// Styles and scripts get a version in their address (?v=...), so browsers never mix old and new files.
+const version = (file) => createHash("sha256").update(readFileSync(join(ROOT, "public", file))).digest("hex").slice(0, 8);
 function write(path, text) {
   const file = join(OUT, ROOT_FILES.has(path) ? "" : BASE, path === "root-index" ? "index.html" : path);
   mkdirSync(dirname(file), { recursive: true });
   // Internal links are written as "/..." in the content; add the base path here.
   const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset|poster|data-live|data-src|data-still|data-file)=")\/(?!\/)/g, `$1${BASE}/`) : text;
-  writeFileSync(file, out);
+  const versioned = path.endsWith(".html") ? out.replace(/(\s(?:href|src)="[^"?]*?\/((?:css|js)\/[\w-]+\.(?:css|js)))"/g, (m, url, f) => (existsSync(join(ROOT, "public", f)) ? `${url}?v=${version(f)}"` : m)) : out;
+  writeFileSync(file, versioned);
 }
 
 rmSync(OUT, { recursive: true, force: true });
@@ -504,7 +508,7 @@ for (const p of projects) {
   if (p.status === "locked") {
     if (PREVIEW) {
       write(`work/${p.slug}/index.html`, projectPage(p));
-      lockedPages[p.slug] = readFileSync(join(OUT, BASE, `work/${p.slug}/index.html`), "utf8");
+      lockedPages[p.slug] = readFileSync(join(OUT, BASE, `work/${p.slug}/index.html`), "utf8").replace(/(\.(?:css|js))\?v=[0-9a-f]{8}"/g, '$1"');
     } else if (lockReady) write(`work/${p.slug}/index.html`, lockPage(p));
   }
   if (p.status === "published" || p.status === "draft") {
