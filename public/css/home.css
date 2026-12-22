@@ -95,6 +95,19 @@
 @keyframes wave { 0%, 100% { opacity: 0.15; } 40% { opacity: 1; } }
 .is-paused .shot *, .is-paused .shot { animation-play-state: paused !important; }
 
+/* Opening */
+.is-closed .side, .is-closed .tools { display: none; }
+.is-intro .lockup, .is-intro .nav { visibility: hidden; }
+.is-intro .lockup { visibility: visible; opacity: 0; }
+.home .site-header { z-index: 5; }
+.intro { display: none; }
+.is-intro .intro { position: fixed; left: 50%; top: 100%; transform: translateX(-50%); display: flex; justify-content: space-between; font-size: 1.0625rem; }
+.intro span { opacity: 0; }
+.is-arriving .work { animation: arrive 0.6s cubic-bezier(.2,.8,.2,1) both; }
+.is-arriving .work:nth-child(2) { animation-delay: 0.12s; }
+.is-arriving .work:nth-child(3) { animation-delay: 0.24s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(3.5rem); } }
+
 /* X-ray: the laser frame, and what is behind each project */
 .xray { display: none; }
 .is-xray .xray { position: absolute; inset: 0; z-index: 1; margin: 0; padding: var(--space-5); list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); background: none; border: 5px solid var(--laser); border-radius: inherit; }

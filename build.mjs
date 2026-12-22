@@ -132,7 +132,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ""}
 ${og ? `<meta property="og:image" content="${esc(og)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css">${home ? '\n<link rel="stylesheet" href="/css/home.css">' : ""}
+<link rel="stylesheet" href="/css/site.css">${home ? '\n<link rel="preload" href="/fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/fonts/pinyon-script.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="/css/home.css">\n' + OPENING : ""}
 </head>
 <body class="${bodyClass}">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -166,6 +166,10 @@ function cardHref(p) {
   if (p.externalUrl) return p.externalUrl;
   return null;
 }
+
+// Decides before the first paint if the opening plays: on a new visit or a reload,
+// not when coming back from another page, with a #link or with reduced motion.
+const OPENING = `<script>try{if(!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&(!sessionStorage.getItem("greeted")||performance.getEntriesByType("navigation")[0]?.type==="reload"))document.documentElement.classList.add("is-closed","is-intro")}catch{}</script>`;
 
 // Name lockup: pixel first name, script surname.
 function lockup() {
@@ -232,14 +236,15 @@ function home() {
   const listed = projects.filter((p) => p.status !== "draft" || PREVIEW || p.externalUrl);
   const c = site.home.chat;
   const anchor = (l) => `<a class="chip" href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' rel="noopener"' : ""}>${esc(l.label)}</a>`;
-  const body = `<div class="desk">
+  const body = `<div class="intro" aria-hidden="true" data-intro>${(c.intro || []).map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+<div class="desk">
 <section class="talk" aria-label="Introduction">
   <div class="log" role="log" tabindex="0" aria-label="Conversation" data-log>
     <h1 class="msg">${esc(c.title)}</h1>
     <p class="msg" data-clock="${esc(c.clock)}">${esc(c.place)}</p>
     ${c.messages.map((m) => `<p class="msg">${esc(m)}</p>`).join("")}
   </div>
-  <div class="asks" data-asks role="group" aria-label="Ask me">${c.options.map((o, i) => `<button type="button" class="chip" data-ask="${i}">${esc(o.ask)}</button>`).join("")}</div>
+  <div class="asks" data-asks role="group" aria-label="Ask me">${c.options.map((o, i) => `<button type="button" class="chip"${o.first ? "" : " data-later"} data-ask="${i}">${esc(o.ask)}</button>`).join("")}</div>
   <div hidden>${c.options.map((o, i) => `<div data-answer="${i}" data-show="${esc(o.show || "")}" data-action="${esc(o.action || "")}">${o.reply.map((r) => `<p class="msg">${esc(r)}</p>`).join("")}${o.links.length ? `<p class="links">${o.links.map(anchor).join("")}</p>` : ""}</div>`).join("")}</div>
   <div class="tools"><button type="button" class="switch" role="switch" aria-checked="false" data-xray><span class="switch__track"></span>X-ray the projects</button><button type="button" class="pause" data-pause>Pause motion</button></div>
 </section>
@@ -250,7 +255,7 @@ function home() {
     <p class="links">${[["Email", `mailto:${site.contact.email}`], ["LinkedIn", site.contact.linkedin], [site.contact.cvLabel || "CV", site.contact.cv]].filter((x) => x[1]).map(([label, href]) => anchor({ label, href })).join("")}</p>
     <p>© ${new Date().getFullYear()} ${esc(site.name)}</p></footer>
 </div></div>
-<script src="/js/home.js" defer></script>`;
+<script src="/js/home.js" defer onerror="document.documentElement.className=''"></script>`;
   return layout({ title: site.seo.title, description: site.seo.description, path: "/", body, socialImage: site.seo.socialImage, bodyClass: "home", home: true });
 }
 

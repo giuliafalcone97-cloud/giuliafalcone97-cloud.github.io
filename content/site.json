@@ -50,9 +50,18 @@
       "clock": "It's {time} here in Milan",
       "messages": [
         "I like making complex products feel simple, useful and good to look at.",
-        "My work is all here. What would you like to know?"
+        "You're here to see my work, right?"
       ],
       "options": [
+        {
+          "ask": "Yes, show me your work",
+          "reply": [
+            "Here it is, newest first."
+          ],
+          "action": "work",
+          "first": true,
+          "links": []
+        },
         {
           "ask": "Can I try something?",
           "reply": [
@@ -92,7 +101,7 @@
           ]
         },
         {
-          "ask": "What have you done so far?",
+          "ask": "Who are you?",
           "reply": [
             "4+ years designing complex B2B software from scratch, from on-site research to release.",
             "Logistics, B2B e-commerce and art tech. Right now I'm collaborating with Neve studio."
@@ -106,7 +115,8 @@
               "label": "Resume",
               "href": "https://docs.google.com/document/d/e/2PACX-1vQjRixfUHwT1032x-hYUPNBE1mxc8qI9wLW-BWlT2n-pt5y1S92LoyUocamk5MNspbznEB4H4u9w4fr/pub"
             }
-          ]
+          ],
+          "first": true
         },
         {
           "ask": "Get in touch",
@@ -122,8 +132,13 @@
               "label": "LinkedIn",
               "href": "https://www.linkedin.com/in/giulia-falcone-809481209"
             }
-          ]
+          ],
+          "first": true
         }
+      ],
+      "intro": [
+        "Product designer",
+        "Milan"
       ]
     }
   },

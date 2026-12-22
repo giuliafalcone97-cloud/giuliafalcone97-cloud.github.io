@@ -176,6 +176,7 @@ content:
               - { name: title, label: First message (H1), type: string }
               - { name: place, label: Place (shown without JavaScript), type: string }
               - { name: clock, label: "Clock message, {time} is the time in Milan", type: string }
+              - { name: intro, label: "Two small texts under the name, at the opening", type: string, list: true }
               - { name: messages, label: Other opening messages, type: string, list: true }
               - name: options
                 label: Questions and answers
@@ -183,9 +184,10 @@ content:
                 list: true
                 fields:
                   - { name: ask, label: Question, type: string }
+                  - { name: first, label: Offered before the projects are shown, type: boolean }
                   - { name: reply, label: Answers, type: string, list: true }
                   - { name: show, label: Project to scroll to (file name without .json), type: string }
-                  - { name: action, label: "Action (live = open the prototype)", type: string }
+                  - { name: action, label: "Action (work = show the projects, live = open the prototype)", type: string }
                   - name: links
                     label: Links
                     type: object
