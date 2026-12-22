@@ -1,0 +1,67 @@
+{
+  "name": "Giulia Falcone",
+  "url": "https://giulia-falcone.it",
+  "basePath": "/portfolio",
+  "seo": {
+    "title": "Giulia Falcone · AI-first Product Designer",
+    "description": "Milan-based product designer. 4+ years designing complex B2B software from scratch, from on-site research to release, with an AI-first workflow. Case studies in logistics, B2B e-commerce and art tech.",
+    "socialImage": ""
+  },
+  "nav": [
+    {
+      "label": "Work",
+      "href": "/#work"
+    },
+    {
+      "label": "About",
+      "href": "/about/"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "home": {
+    "title": "AI-first product designer.",
+    "lead": "Currently collaborating with Neve studio.",
+    "workTitle": "A few projects I've worked on recently",
+    "philosophyEyebrow": "My philosophy",
+    "philosophyTitle": "I like making complex products feel simple, useful and good to look at",
+    "principles": [
+      {
+        "number": "001",
+        "title": "Field first",
+        "text": "I research where the work happens, on-site with the people who use the product, and validate every flow with them."
+      },
+      {
+        "number": "002",
+        "title": "AI-first",
+        "text": "AI speeds up research synthesis and Figma Make prototypes. I own creative direction, polish and the final check."
+      },
+      {
+        "number": "003",
+        "title": "Simple at scale",
+        "text": "I turn complex workflows into clear screens and design systems that keep products consistent and fast to build."
+      }
+    ]
+  },
+  "about": {
+    "title": "About",
+    "description": "Milan-based product designer. 4+ years designing complex B2B software from scratch, from on-site research to release, with an AI-first workflow. Case studies in logistics, B2B e-commerce and art tech.",
+    "photo": "",
+    "photoAlt": "",
+    "body": "Milan-based product designer. 4+ years designing complex B2B software from scratch, from on-site research to release, with an AI-first workflow. Case studies in logistics, B2B e-commerce and art tech.\n\nI'm part of several design communities and regularly take part in design talks: staying up to date, exchanging ideas, and growing as a designer.",
+    "experience": []
+  },
+  "contact": {
+    "email": "giulia.falcone97@hotmail.it",
+    "linkedin": "https://www.linkedin.com/in/giulia-falcone-809481209",
+    "cv": "https://docs.google.com/document/d/e/2PACX-1vQjRixfUHwT1032x-hYUPNBE1mxc8qI9wLW-BWlT2n-pt5y1S92LoyUocamk5MNspbznEB4H4u9w4fr/pub",
+    "cvLabel": "Resume",
+    "phone": ""
+  },
+  "footer": {
+    "title": "Say hello",
+    "lead": "Let's make something together."
+  }
+}

@@ -1,0 +1,200 @@
+# Pages CMS configuration (https://pagescms.org)
+# Sign in at https://app.pagescms.org with GitHub and open this repository.
+
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: projects
+    label: Projects
+    type: collection
+    path: content/projects
+    format: json
+    filename: "{fields.slug}.json"
+    view:
+      fields: [title, status, order]
+    fields:
+      - name: title
+        label: Page title (H1)
+        type: string
+        required: true
+      - name: shortTitle
+        label: Short title (browser tab)
+        type: string
+      - name: status
+        label: Status
+        type: select
+        required: true
+        options:
+          values: [draft, published, nda, coming-soon, external]
+        description: "draft = page online but hidden; published = live and on the homepage; nda / coming-soon / external = card only"
+      - name: order
+        label: Order on the homepage
+        type: number
+      - name: externalUrl
+        label: External link
+        type: string
+      - name: next
+        label: Next project (file name without .json)
+        type: string
+      - name: card
+        label: Homepage card
+        type: object
+        fields:
+          - { name: title, label: Card title, type: string }
+          - { name: type, label: Type / domain, type: string }
+          - { name: badge, label: Badge (NDA only), type: string }
+          - { name: line, label: One line on problem or outcome, type: text }
+          - { name: role, label: My role, type: string }
+          - { name: image, label: Card image, type: image }
+          - { name: imageAlt, label: Card image alt text, type: string }
+      - name: meta
+        label: SEO
+        type: object
+        fields:
+          - { name: description, label: Meta description (max 160 characters), type: text }
+          - { name: socialImage, label: Social image (1200x630), type: image }
+      - name: intro
+        label: Intro (1–2 sentences)
+        type: text
+      - name: hero
+        label: Hero image
+        type: object
+        fields:
+          - { name: image, label: Image, type: image }
+          - { name: alt, label: Alt text, type: string }
+      - name: facts
+        label: Facts row
+        type: object
+        fields:
+          - { name: role, label: Role, type: string }
+          - { name: client, label: Client, type: string }
+          - { name: platform, label: Platform, type: string }
+          - { name: timeline, label: Timeline, type: string }
+          - { name: team, label: Team, type: string }
+      - name: summary
+        label: Summary block
+        type: object
+        fields:
+          - { name: situation, label: Situation, type: text }
+          - { name: problem, label: The problem, type: text }
+          - { name: whatIDid, label: What I did, type: text }
+          - { name: challenges, label: Challenges, type: text }
+          - { name: highlights, label: Highlights, type: text }
+          - { name: results, label: Results, type: text }
+      - name: summaryImage
+        label: Summary image
+        type: object
+        fields:
+          - { name: image, label: Image, type: image }
+          - { name: alt, label: Alt text, type: string }
+      - name: stats
+        label: Stat strip
+        type: object
+        list: true
+        fields:
+          - { name: figure, label: Figure, type: string }
+          - { name: label, label: Label, type: string }
+      - name: sections
+        label: Sections
+        type: object
+        list: true
+        fields:
+          - { name: anchor, label: Anchor (e.g. discovery), type: string }
+          - { name: tocLabel, label: Label in the page menu (optional), type: string }
+          - { name: chapter, label: Chapter divider before this section (optional), type: string }
+          - { name: eyebrow, label: Eyebrow, type: string }
+          - { name: heading, label: Heading (the takeaway), type: string }
+          - name: layout
+            label: Layout
+            type: select
+            options:
+              values: [text, split, full, grid, quote, stats]
+          - name: body
+            label: Text (Markdown - bullets with "- ", numbers with "1. ", bold with **)
+            type: text
+          - name: quote
+            label: Quote (quote layout only)
+            type: object
+            fields:
+              - { name: text, label: Quote, type: text }
+              - { name: by, label: Attribution, type: string }
+          - name: images
+            label: Images
+            type: object
+            list: true
+            fields:
+              - { name: image, label: Image, type: image }
+              - { name: mobileImage, label: Mobile crop (optional), type: image }
+              - { name: alt, label: Alt text, type: string }
+              - { name: caption, label: Caption (optional), type: string }
+      - name: slug
+        label: File name / URL (e.g. warehouse-rfid-app) - new projects only
+        type: string
+
+  - name: site
+    label: Site settings
+    type: file
+    path: content/site.json
+    format: json
+    fields:
+      - { name: name, label: Name, type: string }
+      - { name: url, label: Site URL, type: string }
+      - { name: basePath, label: "Path under the domain (e.g. /portfolio)", type: string }
+      - name: seo
+        label: Homepage SEO
+        type: object
+        fields:
+          - { name: title, label: Title, type: string }
+          - { name: description, label: Description, type: text }
+          - { name: socialImage, label: Social image, type: image }
+      - name: home
+        label: Homepage
+        type: object
+        fields:
+          - { name: title, label: Hero title (H1), type: string }
+          - { name: lead, label: Hero line, type: text }
+          - { name: workTitle, label: Projects heading, type: string }
+          - { name: philosophyEyebrow, label: Philosophy eyebrow, type: string }
+          - { name: philosophyTitle, label: Philosophy heading, type: string }
+          - name: principles
+            label: Principles
+            type: object
+            list: true
+            fields:
+              - { name: number, label: Number, type: string }
+              - { name: title, label: Title, type: string }
+              - { name: text, label: Text, type: text }
+      - name: about
+        label: About page
+        type: object
+        fields:
+          - { name: title, label: Title, type: string }
+          - { name: description, label: Meta description, type: text }
+          - { name: photo, label: Photo, type: image }
+          - { name: photoAlt, label: Photo alt text, type: string }
+          - { name: body, label: Text (Markdown), type: text }
+          - name: experience
+            label: Experience
+            type: object
+            list: true
+            fields:
+              - { name: role, label: Role, type: string }
+              - { name: company, label: Company, type: string }
+              - { name: years, label: Years, type: string }
+      - name: contact
+        label: Contact
+        type: object
+        fields:
+          - { name: email, label: Email, type: string }
+          - { name: linkedin, label: LinkedIn URL, type: string }
+          - { name: cv, label: CV (upload a PDF to images, or paste a link), type: string }
+          - { name: cvLabel, label: CV link label, type: string }
+          - { name: phone, label: Phone (leave empty to hide), type: string }
+      - name: footer
+        label: Footer
+        type: object
+        fields:
+          - { name: title, label: Title, type: string }
+          - { name: lead, label: Line, type: string }

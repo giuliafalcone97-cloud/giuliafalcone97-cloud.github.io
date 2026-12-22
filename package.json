@@ -1,0 +1,10 @@
+{
+  "name": "giulia-falcone-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "PREVIEW=1 node build.mjs && cd dist && python3 -m http.server 8080"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,395 @@
+// Portfolio site builder for giulia-falcone.it
+// Zero dependencies: needs only Node.js 18+.
+// Reads content/site.json and content/projects/*.json, copies public/, writes dist/.
+// Run: node build.mjs          (production)
+//      PREVIEW=1 node build.mjs (also lists draft projects on the homepage)
+
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync, cpSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const OUT = join(ROOT, "dist");
+const PREVIEW = process.env.PREVIEW === "1";
+
+const site = JSON.parse(readFileSync(join(ROOT, "content/site.json"), "utf8"));
+// The site lives under this path (e.g. "/portfolio"); empty string = domain root.
+const BASE = (site.basePath || "").replace(/\/+$/, "");
+const ORIGIN = site.url.replace(/\/$/, "") + BASE;
+const projectDir = join(ROOT, "content/projects");
+const projects = readdirSync(projectDir)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => ({ slug: f.replace(/\.json$/, ""), ...JSON.parse(readFileSync(join(projectDir, f), "utf8")) }))
+  .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+const warnings = [];
+
+// ---------- helpers ----------
+const esc = (s = "") =>
+  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Placeholders like [ADD: team] are highlighted so they can't slip into production unnoticed.
+const PLACEHOLDER = /\[([A-Z][A-Z0-9 ,'’:;().\/\-–—?=&]*[A-Z0-9)?:][^\]]*)\]/g;
+
+function inline(text = "") {
+  let s = esc(text);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+    const external = /^https?:\/\//.test(url);
+    return `<a href="${url}"${external ? ' rel="noopener"' : ""}>${label}</a>`;
+  });
+  s = s.replace(PLACEHOLDER, '<mark class="todo">[$1]</mark>');
+  return s;
+}
+
+// Small Markdown subset: paragraphs, "- " bullets, "1. " numbered lists, **bold**, *italic*, `code`, [links](url).
+function md(text = "") {
+  if (!text) return "";
+  const blocks = String(text).trim().split(/\n\s*\n/);
+  return blocks
+    .map((block) => {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (lines.every((l) => /^[-*] /.test(l)))
+        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^[-*] /, ""))}</li>`).join("")}</ul>`;
+      if (lines.every((l) => /^\d+\. /.test(l)))
+        return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+      return `<p>${inline(lines.join(" "))}</p>`;
+    })
+    .join("\n");
+}
+
+const countPlaceholders = (obj) => (JSON.stringify(obj).match(PLACEHOLDER) || []).length;
+
+function imageExists(src) {
+  return src && existsSync(join(ROOT, "public", src.replace(/^\//, "")));
+}
+
+// A figure. Missing image files render as a labelled box, so the layout can be reviewed before assets exist.
+function figure(img = {}, { eager = false, cls = "" } = {}) {
+  const alt = img.alt ?? "";
+  const caption = img.caption ? `<figcaption>${inline(img.caption)}</figcaption>` : "";
+  if (!imageExists(img.image)) {
+    if (img.image) warnings.push(`Missing image file: public${img.image}`);
+    return `<figure class="figure ${cls}"><div class="img-placeholder" role="img" aria-label="${esc(
+      alt || "Image to add"
+    )}"><span class="img-placeholder__tag">Image to add</span><span>${inline(alt || "Add an image and its alt text")}</span></div>${caption}</figure>`;
+  }
+  const mobile = img.mobileImage && imageExists(img.mobileImage)
+    ? `<source media="(max-width: 599px)" srcset="${esc(img.mobileImage)}">`
+    : "";
+  const w = img.width ? ` width="${img.width}"` : "";
+  const h = img.height ? ` height="${img.height}"` : "";
+  return `<figure class="figure ${cls}"><picture>${mobile}<img src="${esc(img.image)}" alt="${esc(alt)}"${w}${h} ${
+    eager ? 'fetchpriority="high"' : 'loading="lazy"'
+  } decoding="async"></picture>${caption}</figure>`;
+}
+
+function link(href, label, attrs = "") {
+  return `<a href="${esc(href)}"${attrs}>${label}</a>`;
+}
+
+// ---------- layout ----------
+function layout({ title, description, path, body, noindex = false, socialImage, bodyClass = "" }) {
+  const url = `${ORIGIN}${path}`;
+  const og = socialImage ? `${ORIGIN}${socialImage}` : "";
+  const nav = site.nav
+    .map((n) => {
+      const current = path === n.href || (n.href !== "/" && path.startsWith(n.href));
+      return `<li><a href="${esc(n.href)}"${current ? ' aria-current="page"' : ""}>${esc(n.label)}</a></li>`;
+    })
+    .join("");
+  const contacts = [
+    site.contact.email && link(`mailto:${site.contact.email}`, "Email"),
+    site.contact.linkedin && link(site.contact.linkedin, "LinkedIn", ' rel="noopener"'),
+    site.contact.cv && link(site.contact.cv, site.contact.cvLabel || "CV"),
+    site.contact.phone && link(`tel:${site.contact.phone.replace(/\s/g, "")}`, esc(site.contact.phone)),
+  ]
+    .filter(Boolean)
+    .map((a) => `<li>${a}</li>`)
+    .join("");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(url)}">
+${noindex ? '<meta name="robots" content="noindex">' : ""}
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(url)}">
+${og ? `<meta property="og:image" content="${esc(og)}"><meta name="twitter:card" content="summary_large_image">` : ""}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="${bodyClass}">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-name" href="/">${esc(site.name)}</a>
+    <nav aria-label="Main">
+      <ul class="nav">${nav}</ul>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+${body}
+</main>
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <h2 class="site-footer__title">${esc(site.footer.title)}</h2>
+    <p class="site-footer__lead">${inline(site.footer.lead)}</p>
+    <ul class="contact-links">${contacts}</ul>
+    <p class="site-footer__copy">© ${new Date().getFullYear()} ${esc(site.name)}</p>
+  </div>
+</footer>
+</body>
+</html>`;
+}
+
+// ---------- homepage ----------
+function cardHref(p) {
+  if (p.status === "published" || (PREVIEW && p.status === "draft")) return `/work/${p.slug}/`;
+  if (p.externalUrl) return p.externalUrl;
+  return null;
+}
+
+function badge(p) {
+  const map = { nda: "NDA", "coming-soon": "Coming soon", draft: PREVIEW ? "Draft" : "", external: "" };
+  const label = p.status === "nda" ? p.card?.badge || "NDA" : map[p.status];
+  return label ? `<span class="badge badge--${esc(p.status)}">${esc(label)}</span>` : "";
+}
+
+function projectCard(p) {
+  const c = p.card || {};
+  const href = cardHref(p);
+  const title = esc(c.title || p.title);
+  const label = badge(p) || (href ? `<span class="badge">Case study</span>` : "<span></span>");
+  return `<li class="row${href ? " row--linked" : ""}">${label}
+    <div>
+      <h3 class="row__title">${href ? `<a href="${esc(href)}" class="card__link"${/^https?:/.test(href) ? ' rel="noopener"' : ""}>${title}</a>` : title}</h3>
+      <p class="row__line">${inline(c.line || "")}</p>
+      <p class="row__role">${esc(c.role || "")}</p>
+    </div></li>`;
+}
+
+function home() {
+  const listed = projects.filter((p) => p.status !== "draft" || PREVIEW || p.externalUrl);
+  const h = site.home;
+  const principles = (h.principles || [])
+    .map((pr) => `<li class="principle"><span class="principle__num">${esc(pr.number)}</span><h3>${esc(pr.title)}</h3>${md(pr.text)}</li>`)
+    .join("");
+  const body = `
+<section class="hero container" aria-labelledby="hero-title">
+  <h1 id="hero-title" class="hero__title">${esc(h.title)}</h1>
+  <div class="hero__lead">${md(h.lead)}</div>
+</section>
+<section class="container section" id="work" aria-labelledby="work-title">
+  <h2 id="work-title" class="section__title section__title--label">${esc(h.workTitle)}</h2>
+  <ul class="rows">${listed.map(projectCard).join("")}</ul>
+</section>
+${principles ? `<section class="container section" aria-labelledby="philosophy-title">
+  <p class="eyebrow">${esc(h.philosophyEyebrow || "")}</p>
+  <h2 id="philosophy-title" class="section__title">${esc(h.philosophyTitle)}</h2>
+  <ol class="principles">${principles}</ol>
+</section>` : ""}`;
+  return layout({ title: site.seo.title, description: site.seo.description, path: "/", body, socialImage: site.seo.socialImage });
+}
+
+// ---------- about ----------
+function about() {
+  const a = site.about;
+  const exp = (a.experience || [])
+    .map((e) => `<li><span class="exp__role">${esc(e.role)}</span> · ${esc(e.company)} <span class="exp__years">${esc(e.years)}</span></li>`)
+    .join("");
+  const body = `
+<article class="container narrow page">
+  <h1 class="page__title">${esc(a.title)}</h1>
+  ${a.photo ? figure({ image: a.photo, alt: a.photoAlt }, { eager: true, cls: "about__photo" }) : ""}
+  <div class="prose">${md(a.body)}</div>
+  ${exp ? `<h2>Experience</h2><ul class="exp">${exp}</ul>` : ""}
+</article>`;
+  return layout({ title: `About — ${site.name}`, description: a.description, path: "/about/", body });
+}
+
+// ---------- project page ----------
+function sectionHtml(s, p) {
+  const id = s.anchor ? ` id="${esc(s.anchor)}"` : "";
+  const eyebrow = s.eyebrow ? `<p class="eyebrow">${esc(s.eyebrow)}</p>` : "";
+  const heading = s.heading ? `<h2>${inline(s.heading)}</h2>` : "";
+  const imgs = s.images || [];
+  const chapter = s.chapter
+    ? `<div class="chapter container" role="presentation"><p class="chapter__title">${esc(s.chapter)}</p></div>`
+    : "";
+  let inner;
+  switch (s.layout) {
+    case "quote":
+      inner = `<figure class="quote"><blockquote>${md(s.quote?.text)}</blockquote>${
+        s.quote?.by ? `<figcaption>— ${esc(s.quote.by)}</figcaption>` : ""
+      }</figure>`;
+      break;
+    case "stats":
+      inner = `${heading}<dl class="stats">${(p.stats || [])
+        .map((st) => `<div class="stat"><dt>${inline(st.label)}</dt><dd>${esc(st.figure)}</dd></div>`)
+        .join("")}</dl>`;
+      break;
+    case "grid":
+      inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div>${
+        imgs.length ? `<div class="grid-images">${imgs.map((i) => figure(i)).join("")}</div>` : ""
+      }`;
+      break;
+    case "full":
+      inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div>${imgs.map((i) => figure(i, { cls: "figure--full" })).join("")}`;
+      break;
+    case "split":
+      inner = `<div class="split"><div class="text">${eyebrow}${heading}${md(s.body)}</div><div class="media">${imgs
+        .map((i) => figure(i))
+        .join("")}</div></div>`;
+      break;
+    default:
+      inner = `<div class="text text--narrow">${eyebrow}${heading}${md(s.body)}</div>${imgs.map((i) => figure(i)).join("")}`;
+  }
+  return `${chapter}<section class="cs-section container cs-section--${esc(s.layout || "text")}"${id}>${inner}</section>`;
+}
+
+function projectPage(p) {
+  const f = p.facts || {};
+  const sum = p.summary || {};
+  const factsRow = [
+    ["Role", f.role],
+    ["Client", f.client],
+    ["Platform", f.platform],
+    ["Timeline", f.timeline],
+    ["Team", f.team],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<div><dt>${k}</dt><dd>${inline(v)}</dd></div>`)
+    .join("");
+  const summaryItems = [
+    ["Situation", sum.situation],
+    ["The problem", sum.problem],
+    ["What I did", sum.whatIDid],
+    ["Challenges", sum.challenges],
+    ["Highlights", sum.highlights],
+    ["Results", sum.results],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<div class="summary__item"><h3>${k}</h3>${md(v)}</div>`)
+    .join("");
+  const toc = (p.sections || [])
+    .filter((s) => s.anchor && s.tocLabel)
+    .map((s) => `<li><a href="#${esc(s.anchor)}">${esc(s.tocLabel)}</a></li>`)
+    .join("");
+  const next = projects.find((x) => x.slug === p.next);
+  const nextHref = next ? cardHref(next) : null;
+  const n = countPlaceholders(p);
+  if (n) warnings.push(`${p.slug}: ${n} placeholder(s) still to fill`);
+  const draftBanner =
+    p.status === "draft"
+      ? `<div class="draft-banner" role="note">Draft: this page is not linked from the homepage and is hidden from search engines.${
+          n ? ` ${n} placeholder(s) left to fill.` : ""
+        }</div>`
+      : "";
+
+  const body = `${draftBanner}
+<article class="case-study">
+  <header class="cs-hero container" id="hero">
+    <p class="eyebrow">Case study</p>
+    <h1>${inline(p.title)}</h1>
+    <div class="cs-hero__intro">${md(p.intro)}</div>
+    ${figure(p.hero, { eager: true, cls: "figure--hero" })}
+    <dl class="facts">${factsRow}</dl>
+  </header>
+  ${summaryItems ? `<section class="cs-section container" id="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title" class="visually-hidden">Summary</h2>
+    <div class="summary${p.summaryImage?.image || p.summaryImage?.alt ? " summary--with-media" : ""}">
+      <div class="summary__grid">${summaryItems}</div>
+      ${p.summaryImage ? figure(p.summaryImage) : ""}
+    </div>
+  </section>` : ""}
+  ${toc ? `<nav class="toc container" aria-label="On this page"><ul>${toc}</ul></nav>` : ""}
+  ${(p.sections || []).map((s) => sectionHtml(s, p)).join("\n")}
+  <nav class="cs-next container" aria-label="More projects">
+    ${nextHref ? `<a class="cs-next__link" href="${esc(nextHref)}">Next project: ${esc(next.card?.title || next.title)} <span aria-hidden="true">→</span></a>` : ""}
+    <a class="cs-next__back" href="/#work"><span aria-hidden="true">←</span> Back to all projects</a>
+  </nav>
+</article>`;
+  return layout({
+    title: `${p.shortTitle || p.title} — Case study — ${site.name}`,
+    description: p.meta?.description || "",
+    path: `/work/${p.slug}/`,
+    body,
+    noindex: p.status !== "published",
+    socialImage: p.meta?.socialImage || p.hero?.image,
+  });
+}
+
+// ---------- 404 + sitemap ----------
+function notFound() {
+  const body = `<div class="container narrow page"><h1 class="page__title">Page not found</h1><p>This page doesn't exist or has moved.</p><p><a href="/#work">See my work</a></p></div>`;
+  return layout({ title: `Page not found — ${site.name}`, description: "Page not found", path: "/404.html", body, noindex: true });
+}
+
+function sitemap(paths) {
+  const base = ORIGIN;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map((p) => `  <url><loc>${base}${p}</loc></url>`).join("\n")}
+</urlset>
+`;
+}
+
+// ---------- write ----------
+// Files that must sit at the domain root, whatever the base path.
+const ROOT_FILES = new Set(["404.html", "robots.txt", "root-index"]);
+function write(path, text) {
+  const file = join(OUT, ROOT_FILES.has(path) ? "" : BASE, path === "root-index" ? "index.html" : path);
+  mkdirSync(dirname(file), { recursive: true });
+  // Internal links are written as "/..." in the content; add the base path here.
+  const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset)=")\/(?!\/)/g, `$1${BASE}/`) : text;
+  writeFileSync(file, out);
+}
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+if (existsSync(join(ROOT, "public"))) cpSync(join(ROOT, "public"), join(OUT, BASE), { recursive: true });
+
+const sitePlaceholders = countPlaceholders(site);
+if (sitePlaceholders) warnings.push(`content/site.json: ${sitePlaceholders} placeholder(s) still to fill`);
+write("index.html", home());
+write("about/index.html", about());
+write("404.html", notFound());
+const indexable = ["/", "/about/"];
+for (const p of projects) {
+  if (p.status === "published" || p.status === "draft") {
+    write(`work/${p.slug}/index.html`, projectPage(p));
+    if (p.status === "published") indexable.push(`/work/${p.slug}/`);
+  }
+}
+write("sitemap.xml", sitemap(indexable));
+if (BASE)
+  write("root-index", `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${esc(site.seo.title)}</title>
+<link rel="canonical" href="${ORIGIN}/">
+<meta http-equiv="refresh" content="0; url=${BASE}/">
+</head>
+<body><p><a href="${BASE}/">Go to the portfolio</a></p></body>
+</html>
+`);
+if (existsSync(join(ROOT, "CNAME"))) cpSync(join(ROOT, "CNAME"), join(OUT, "CNAME"));
+write(
+  "robots.txt",
+  `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`
+);
+
+console.log(`Built ${OUT}${PREVIEW ? " (preview: drafts listed)" : ""}`);
+for (const w of [...new Set(warnings)]) console.log(`  ! ${w}`);
