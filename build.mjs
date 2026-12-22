@@ -24,6 +24,11 @@ const projects = readdirSync(projectDir)
 
 const warnings = [];
 
+// Locked projects: the page is encrypted in public/locked/pages.enc and opens with a password.
+// Until that file exists, their card keeps pointing to externalUrl.
+const LOCK_FILE = "locked/pages.enc";
+const lockReady = existsSync(join(ROOT, "public", LOCK_FILE));
+
 // ---------- helpers ----------
 const esc = (s = "") =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -68,6 +73,7 @@ function imageExists(src) {
 
 // A figure. Missing image files render as a labelled box, so the layout can be reviewed before assets exist.
 function figure(img = {}, { eager = false, cls = "" } = {}) {
+  if (img.phone) cls += " figure--phone";
   const alt = img.alt ?? "";
   const caption = img.caption ? `<figcaption>${inline(img.caption)}</figcaption>` : "";
   if (!imageExists(img.image)) {
@@ -156,12 +162,13 @@ ${body}
 // ---------- homepage ----------
 function cardHref(p) {
   if (p.status === "published" || (PREVIEW && p.status === "draft")) return `/work/${p.slug}/`;
+  if (p.status === "locked" && (lockReady || PREVIEW)) return `/work/${p.slug}/`;
   if (p.externalUrl) return p.externalUrl;
   return null;
 }
 
 function badge(p) {
-  const map = { nda: "NDA", "coming-soon": "Coming soon", draft: PREVIEW ? "Draft" : "", external: "" };
+  const map = { nda: "NDA", "coming-soon": "Coming soon", draft: PREVIEW ? "Draft" : "", external: "", locked: lockReady || PREVIEW ? "Password on request" : "" };
   const label = p.status === "nda" ? p.card?.badge || "NDA" : map[p.status];
   return label ? `<span class="badge badge--${esc(p.status)}">${esc(label)}</span>` : "";
 }
@@ -218,6 +225,54 @@ function about() {
   return layout({ title: `About — ${site.name}`, description: a.description, path: "/about/", body });
 }
 
+// ---------- interactive blocks ----------
+// Click-through made of real screens. Without JavaScript every step is visible, in order.
+function walkthrough(s) {
+  const steps = s.steps || [];
+  const n = steps.length;
+  return `<div class="walk walk--${esc(s.device || "desktop")}" data-walk role="group" aria-label="${esc(s.walkLabel || "Click-through of the flow")}">
+    <ol class="walk__steps">${steps.map((st, i) => `<li><button type="button" class="walk__tab" data-go="${i}"><span class="walk__num">${i + 1}</span>${esc(st.label)}</button></li>`).join("")}</ol>
+    <div class="walk__stage">${steps.map((st, i) => {
+      const h = st.hotspot;
+      const spot = h && i < n - 1 ? `<button type="button" class="walk__spot" data-go="${i + 1}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"><span class="visually-hidden">${esc(st.hotspotLabel || "Next step")}</span></button>` : "";
+      return `<figure class="walk__step" data-step="${i}"><div class="walk__screen"><img src="${esc(st.image)}" alt="${esc(st.alt)}" width="${st.width}" height="${st.height}" loading="lazy" decoding="async">${spot}</div><figcaption><strong>${i + 1}. ${esc(st.label)}.</strong> ${inline(st.text)}</figcaption></figure>`;
+    }).join("")}</div>
+    <div class="walk__nav"><button type="button" class="btn" data-prev>Back</button><button type="button" class="btn btn--solid" data-next>Next step</button></div>
+  </div>`;
+}
+
+// Sections that share one live prototype: it stays next to the text and follows it.
+function liveChapter(list, p) {
+  const L = p.live;
+  const src = (x) => `/${L.path}/${x}`;
+  const chapter = list[0].chapter ? `<div class="chapter container" role="presentation"><p class="chapter__title">${esc(list[0].chapter)}</p></div>` : "";
+  return `${chapter}<div class="live container" data-live>
+    <div class="live__text">${list.map((s) => `<section class="live__section"${s.anchor ? ` id="${esc(s.anchor)}"` : ""} >
+      ${s.eyebrow ? `<p class="eyebrow">${esc(s.eyebrow)}</p>` : ""}<h2>${inline(s.heading)}</h2>${md(s.body)}
+      <div class="live__buttons" role="group" aria-label="Screens of the prototype">${s.live.map((l) => `<button type="button" class="btn" data-screen data-src="${esc(src(l.src))}" data-still="${esc(l.still)}">${esc(l.label)}</button>`).join("")}</div>
+      <div class="live__stills"><figure class="figure figure--phone"><img data-inline-still src="${esc(s.live[0].still)}" alt="${esc(`Prototype screen: ${s.live[0].label}`)}" width="780" height="1688" loading="lazy" decoding="async"></figure></div>
+    </section>`).join("")}</div>
+    <div class="live__aside"><div class="live__sticky">
+      <div class="live__phone"><iframe title="${esc(L.title)}" data-frame loading="lazy" width="390" height="844"></iframe></div>
+      <p class="live__note" data-live-note>${inline(L.note)}</p>
+    </div></div>
+  </div>`;
+}
+
+function sectionsHtml(p) {
+  const out = [];
+  const list = p.sections || [];
+  for (let i = 0; i < list.length; i++) {
+    if (p.live && list[i].live) {
+      const group = [];
+      while (i < list.length && list[i].live) group.push(list[i++]);
+      i--;
+      out.push(liveChapter(group, p));
+    } else out.push(sectionHtml(list[i], p));
+  }
+  return out.join("\n");
+}
+
 // ---------- project page ----------
 function sectionHtml(s, p) {
   const id = s.anchor ? ` id="${esc(s.anchor)}"` : "";
@@ -241,16 +296,23 @@ function sectionHtml(s, p) {
       break;
     case "grid":
       inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div>${
-        imgs.length ? `<div class="grid-images">${imgs.map((i) => figure(i)).join("")}</div>` : ""
+        imgs.length ? `<div class="grid-images${imgs.every((i) => i.phone) ? " grid-images--phones" : ""}">${imgs.map((i) => figure(i)).join("")}</div>` : ""
       }`;
       break;
     case "full":
       inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div>${imgs.map((i) => figure(i, { cls: "figure--full" })).join("")}`;
       break;
     case "split":
-      inner = `<div class="split"><div class="text">${eyebrow}${heading}${md(s.body)}</div><div class="media">${imgs
+      inner = `<div class="split"><div class="text">${eyebrow}${heading}${md(s.body)}</div><div class="media${imgs.length && imgs.every((i) => i.phone) ? " media--phones" : ""}">${imgs
         .map((i) => figure(i))
         .join("")}</div></div>`;
+      break;
+    case "map":
+      inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div><div class="map-scroll" tabindex="0" role="region" aria-label="Process map">${imgs.map((i) => figure(i)).join("")}</div>
+        <ol class="pains">${(s.cards || []).map((c) => `<li><h3>${esc(c.title)}</h3><p><span class="pains__tag">Pain point</span>${inline(c.pain)}</p><p><span class="pains__tag">Design response</span>${inline(c.response)}</p></li>`).join("")}</ol>`;
+      break;
+    case "walkthrough":
+      inner = `<div class="text">${eyebrow}${heading}${md(s.body)}</div>${walkthrough(s)}`;
       break;
     default:
       inner = `<div class="text text--narrow">${eyebrow}${heading}${md(s.body)}</div>${imgs.map((i) => figure(i)).join("")}`;
@@ -303,7 +365,7 @@ function projectPage(p) {
     <p class="eyebrow">Case study</p>
     <h1>${inline(p.title)}</h1>
     <div class="cs-hero__intro">${md(p.intro)}</div>
-    ${figure(p.hero, { eager: true, cls: "figure--hero" })}
+    ${p.heroImages ? `<div class="grid-images grid-images--phones">${p.heroImages.map((i) => figure(i, { eager: true })).join("")}</div>` : figure(p.hero, { eager: true, cls: "figure--hero" })}
     <dl class="facts">${factsRow}</dl>
   </header>
   ${summaryItems ? `<section class="cs-section container" id="summary" aria-labelledby="summary-title">
@@ -314,12 +376,12 @@ function projectPage(p) {
     </div>
   </section>` : ""}
   ${toc ? `<nav class="toc container" aria-label="On this page"><ul>${toc}</ul></nav>` : ""}
-  ${(p.sections || []).map((s) => sectionHtml(s, p)).join("\n")}
+  ${sectionsHtml(p)}
   <nav class="cs-next container" aria-label="More projects">
     ${nextHref ? `<a class="cs-next__link" href="${esc(nextHref)}">Next project: ${esc(next.card?.title || next.title)} <span aria-hidden="true">→</span></a>` : ""}
     <a class="cs-next__back" href="/#work"><span aria-hidden="true">←</span> Back to all projects</a>
   </nav>
-</article>`;
+</article>${p.live || (p.sections || []).some((s) => s.layout === "walkthrough") ? '\n<script src="/js/case-study.js" defer></script>' : ""}`;
   return layout({
     title: `${p.shortTitle || p.title} — Case study — ${site.name}`,
     description: p.meta?.description || "",
@@ -328,6 +390,27 @@ function projectPage(p) {
     noindex: p.status !== "published",
     socialImage: p.meta?.socialImage || p.hero?.image,
   });
+}
+
+// ---------- locked pages ----------
+function lockPage(p) {
+  const title = p.card?.title || p.title;
+  const mail = `mailto:${site.contact.email}?subject=${encodeURIComponent(`Portfolio password: ${title}`)}`;
+  const body = `<div class="container narrow page">
+  <p class="eyebrow">Case study</p>
+  <h1 class="page__title">${esc(title)}</h1>
+  <p>This project is protected by a password. One password opens all the protected projects.</p>
+  <form class="lock" data-lock="${esc(p.slug)}" data-file="/${LOCK_FILE}">
+    <label for="pw">Password</label>
+    <div class="lock__row"><input id="pw" type="password" autocomplete="off" required><button type="button" class="btn" data-eye aria-pressed="false">Show</button></div>
+    <p data-msg role="alert"></p>
+    <button class="btn btn--solid" data-open>Open the project</button>
+  </form>
+  <p>Don't have it? <a href="${esc(mail)}">Ask me by email</a>.</p>
+  <noscript><p>This page needs JavaScript to be unlocked.</p></noscript>
+</div>
+<script src="/js/lock.js" defer></script>`;
+  return layout({ title: `${title} — ${site.name}`, description: "Protected case study", path: `/work/${p.slug}/`, body, noindex: true });
 }
 
 // ---------- 404 + sitemap ----------
@@ -352,7 +435,7 @@ function write(path, text) {
   const file = join(OUT, ROOT_FILES.has(path) ? "" : BASE, path === "root-index" ? "index.html" : path);
   mkdirSync(dirname(file), { recursive: true });
   // Internal links are written as "/..." in the content; add the base path here.
-  const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset)=")\/(?!\/)/g, `$1${BASE}/`) : text;
+  const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset|data-src|data-still|data-file)=")\/(?!\/)/g, `$1${BASE}/`) : text;
   writeFileSync(file, out);
 }
 
@@ -366,7 +449,14 @@ write("index.html", home());
 write("about/index.html", about());
 write("404.html", notFound());
 const indexable = ["/", "/about/"];
+const lockedPages = {};
 for (const p of projects) {
+  if (p.status === "locked") {
+    if (PREVIEW) {
+      write(`work/${p.slug}/index.html`, projectPage(p));
+      lockedPages[p.slug] = readFileSync(join(OUT, BASE, `work/${p.slug}/index.html`), "utf8");
+    } else if (lockReady) write(`work/${p.slug}/index.html`, lockPage(p));
+  }
   if (p.status === "published" || p.status === "draft") {
     write(`work/${p.slug}/index.html`, projectPage(p));
     if (p.status === "published") indexable.push(`/work/${p.slug}/`);
@@ -388,8 +478,19 @@ if (BASE)
 if (existsSync(join(ROOT, "CNAME"))) cpSync(join(ROOT, "CNAME"), join(OUT, "CNAME"));
 write(
   "robots.txt",
-  `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`
+  `User-agent: *\nAllow: /\nDisallow: ${BASE}/prototypes/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`
 );
+
+// Preview only: page to choose the password. Its bundle is readable, so it must never be public.
+if (PREVIEW && existsSync(join(ROOT, "private/set-password.html"))) {
+  const TYPES = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml" };
+  for (const slug of Object.keys(lockedPages))
+    lockedPages[slug] = lockedPages[slug].replace(new RegExp(`(\\ssrc=")${BASE}(/images/[^"]+)`, "g"), (m, pre, src) =>
+      `${pre}data:${TYPES[src.split(".").pop()]};base64,${readFileSync(join(ROOT, "public", src)).toString("base64")}`);
+  write("set-password/bundle.json", JSON.stringify(lockedPages));
+  write("set-password/index.html", readFileSync(join(ROOT, "private/set-password.html"), "utf8"));
+  if (lockReady) for (const p of projects.filter((x) => x.status === "locked")) write(`locked-test/${p.slug}/index.html`, lockPage(p));
+}
 
 console.log(`Built ${OUT}${PREVIEW ? " (preview: drafts listed)" : ""}`);
 for (const w of [...new Set(warnings)]) console.log(`  ! ${w}`);

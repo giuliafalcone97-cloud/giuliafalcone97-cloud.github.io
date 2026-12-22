@@ -27,7 +27,7 @@ content:
         type: select
         required: true
         options:
-          values: [draft, published, nda, coming-soon, external]
+          values: [draft, published, locked, nda, coming-soon, external]
         description: "draft = page online but hidden; published = live and on the homepage; nda / coming-soon / external = card only"
       - name: order
         label: Order on the homepage
@@ -129,6 +129,7 @@ content:
               - { name: mobileImage, label: Mobile crop (optional), type: image }
               - { name: alt, label: Alt text, type: string }
               - { name: caption, label: Caption (optional), type: string }
+              - { name: phone, label: Phone screenshot, type: boolean }
       - name: slug
         label: File name / URL (e.g. warehouse-rfid-app) - new projects only
         type: string

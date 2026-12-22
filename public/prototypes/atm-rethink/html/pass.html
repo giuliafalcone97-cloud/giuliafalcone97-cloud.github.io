@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Titolo di viaggio</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-view="pass">
+  <div class="screen">
+    <app-chrome tab="viaggia" heading="Viaggia">
+      <ticket-access></ticket-access>
+    </app-chrome>
+    <!-- Fuori dalle barre: l'esito copre tutto lo schermo del telefono. -->
+    <validation-outcome></validation-outcome>
+  </div>
+
+  <aside class="rig">
+    <h2>Comandi del prototipo</h2>
+    <label class="switch">
+      Stato del titolo
+      <select id="availability-picker"></select>
+    </label>
+    <label class="switch">
+      Corse del carnet
+      <select id="rides-picker"></select>
+    </label>
+    <label class="switch">
+      Al tornello
+      <select id="attempt-picker"></select>
+    </label>
+    <button class="rig__act" id="present" type="button">Appoggia il titolo al tornello</button>
+    <button class="rig__act" id="time" type="button">Passano 90 minuti</button>
+    <p class="rig__note" id="card-note" hidden>Con la tessera fisica il telefono non dice nulla: il servizio non sa com'è andata.</p>
+  </aside>
+
+  <script src="../data/travel-pass.js"></script>
+  <script src="../data/fare-rules.js"></script>
+  <script src="../data/used-tickets.js"></script>
+  <script src="../data/service-messages.js"></script>
+  <script src="../data/validation-attempts.js"></script>
+  <script src="../js/wallet.js"></script>
+  <script src="../js/drag-track.js"></script>
+  <script src="../js/components/app-chrome/app-chrome.js"></script>
+  <script src="../js/components/ticket-card/ticket-card.js"></script>
+  <script src="../js/components/ticket-access/ticket-access.js"></script>
+  <script src="../js/components/validation-outcome/validation-outcome.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

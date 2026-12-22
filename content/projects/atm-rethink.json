@@ -1,0 +1,308 @@
+{
+  "title": "ATM rethink: an app that says what it knows, and what it doesn't",
+  "shortTitle": "ATM rethink",
+  "status": "published",
+  "order": 1,
+  "next": "token-reward-system",
+  "card": {
+    "title": "ATM rethink",
+    "line": "Milan's transit app redesigned for the two moments people open it: at the stop and at the gate",
+    "role": "Research, UX/UI and coded prototype"
+  },
+  "meta": {
+    "description": "Concept redesign of Milan's public transport app: interviews, field observation, 95 reviews and a coded prototype focused on waiting times, disruptions and the gate."
+  },
+  "intro": "A concept redesign of the app of ATM, Milan's public transport company. I took it from field research to a working prototype, focused on the two moments when commuters open the app: waiting at the stop and passing the gate.",
+  "heroImages": [
+    {
+      "image": "/images/atm-rethink/home.webp",
+      "alt": "Home screen: the nearest stop with tram 9 in 4 minutes, and below it a red card with today's strike on the rider's own lines.",
+      "caption": "Home: next arrivals and what is happening now",
+      "width": 780,
+      "height": 1688,
+      "phone": true
+    },
+    {
+      "image": "/images/atm-rethink/stop-unknown.webp",
+      "alt": "Stop screen for tram 9: instead of a number it reads \"Per ora non sappiamo quando passa\" and asks people at the stop whether the 9 has just passed, with Yes and No buttons.",
+      "caption": "No reliable time: the app says so, and asks",
+      "width": 780,
+      "height": 1688,
+      "phone": true
+    },
+    {
+      "image": "/images/atm-rethink/ticket.webp",
+      "alt": "Ticket screen: a large QR code with nothing covering it, remaining rides below and a short instruction for the reader.",
+      "caption": "The code, and nothing in front of it",
+      "width": 780,
+      "height": 1150,
+      "phone": true
+    }
+  ],
+  "facts": {
+    "role": "Research, UX/UI design, coded prototype",
+    "client": "Concept project for the TAG course, not affiliated with ATM",
+    "platform": "Mobile app, prototype in HTML, CSS and JavaScript",
+    "timeline": "October–December 2026",
+    "team": "Individual project"
+  },
+  "summary": {
+    "situation": "The course brief asked for a feature that improves one moment of the daily commute inside an existing service. I chose the app that Milan's commuters use for metro, trams and buses.",
+    "problem": "Waiting times change without explanation, disruption notices are generic, and at the gate the ticket is often not ready or not read. The app has 2.1 out of 5 on Google Play and 1.9 on the App Store (autumn 2026).",
+    "whatIDid": "I ran four interviews and a field observation, analysed about 95 store reviews, narrowed 75 concepts to 14, wrote behaviour specs, built the prototype and tested it.",
+    "challenges": "Part of the problem is outside design: traffic, cancelled runs, slow readers. I had to find what the interface can honestly do when the data doesn't hold.",
+    "highlights": "Every waiting time says whether it is confirmed and how old it is. When no number is reliable, the app says so and asks the people at the stop.",
+    "results": "A working prototype covering the stop, disruptions, the gate and tickets for companions. Testing exposed a gap on the line page, which I fixed."
+  },
+  "stats": [
+    {
+      "figure": "4",
+      "label": "interviews with weekly riders"
+    },
+    {
+      "figure": "~95",
+      "label": "app store reviews analysed"
+    },
+    {
+      "figure": "75 → 14",
+      "label": "concepts, before and after the filter"
+    },
+    {
+      "figure": "7",
+      "label": "behaviour specs behind the prototype"
+    }
+  ],
+  "sections": [
+    {
+      "anchor": "discovery",
+      "tocLabel": "Research",
+      "chapter": "From research to ideation",
+      "eyebrow": "Discovery",
+      "heading": "People open the app when something goes wrong",
+      "layout": "text",
+      "body": "I interviewed four people who use public transport in Milan every week and observed stops and gates on a strike day. I then analysed about 95 reviews from the App Store and Google Play, and compared apps from other European transit agencies.\n\nI didn't look for what the app was missing. I looked for when it gets opened: at the stop and at the gate, almost always because something doesn't add up."
+    },
+    {
+      "anchor": "users",
+      "eyebrow": "Who I designed for",
+      "heading": "Four commuters, four different breaking points",
+      "layout": "text",
+      "body": "- **The metro and bus commuter** only wants to know when the next one comes; she has no trip to plan.\n- **The tram rider** opens the app when the display at the stop shows no time.\n- **The commuter with a physical pass** needs to decide whether to keep waiting or walk.\n- **The carnet holder** opens the app mainly to activate a ticket in front of the gate."
+    },
+    {
+      "anchor": "quote",
+      "layout": "quote",
+      "quote": {
+        "text": "It says the bus is two minutes away, then it recalculates and the bus doesn't come.",
+        "by": "Metro and bus commuter, interview (translated from Italian)"
+      }
+    },
+    {
+      "anchor": "unconfirmed",
+      "eyebrow": "What the research did not confirm",
+      "heading": "Finding the time was never the problem; trusting it was",
+      "layout": "text",
+      "body": "I started with two assumptions: that riders struggle to see when their line arrives, and that stops on the map don't look tappable. The interviews didn't support either. One commuter follows exactly that path and finds it easy.\n\nNobody complained about finding the time. They complained about what happened after they found it. This moved the project from navigation to **reliability**."
+    },
+    {
+      "anchor": "principles",
+      "tocLabel": "Concepts",
+      "eyebrow": "From 75 concepts to 14",
+      "heading": "An idea stayed only if it was valuable, feasible and relevant at once",
+      "layout": "text",
+      "body": "I wrote my own concepts, generated a separate set with AI and merged the two lists: 75 concepts. I scored each one by hand on value, feasibility and relevance. A single low score excluded it, even with two high ones.\n\nFourteen survived, and they point to one idea: say when the vehicle comes and how far to trust that time, and have the ticket ready at the gate."
+    },
+    {
+      "anchor": "waiting",
+      "tocLabel": "Design",
+      "chapter": "From insights to design",
+      "eyebrow": "At the stop",
+      "heading": "A waiting time that says how reliable it is",
+      "layout": "grid",
+      "body": "- **What I chose:** each time is marked as confirmed or estimated, with its age. When none is reliable, the app says so and asks people at the stop: \"Has the 9 just passed?\"\n- **What I considered instead:** treating wrong times as a back-end limit that design can't solve. The data stays imperfect; how honestly it is shown is design.\n- **How I checked it:** I went through the flow with a scripted walkthrough, down to the \"we don't know\" state.",
+      "images": [
+        {
+          "image": "/images/atm-rethink/stop-unknown.webp",
+          "alt": "Stop screen for tram 9: instead of a number it reads \"Per ora non sappiamo quando passa\" and asks people at the stop whether the 9 has just passed, with Yes and No buttons.",
+          "caption": "No reliable time: the app says so, and asks",
+          "width": 780,
+          "height": 1688,
+          "phone": true
+        }
+      ],
+      "live": [
+        {
+          "label": "Metro: time confirmed",
+          "src": "index.html?position=cinque-giornate&stop=porta-romana&line=M3&sheet=full&rig=off&forget=1",
+          "still": "/images/atm-rethink/screen-1.webp"
+        },
+        {
+          "label": "Tram 9: no reliable time",
+          "src": "index.html?position=cinque-giornate&stop=porta-romana&line=9&sheet=full&rig=off",
+          "still": "/images/atm-rethink/screen-2.webp"
+        }
+      ]
+    },
+    {
+      "anchor": "line",
+      "eyebrow": "What testing changed",
+      "heading": "On the line page, minutes come before the map",
+      "layout": "split",
+      "body": "- **What I chose first:** a line page led by a large map.\n- **What testing showed:** the minutes to the next tram were expected here and couldn't be found. The map took the space that the time needed.\n- **What changed:** the waiting time at your stop is now at the top, and the map went from 300 to 200 px.",
+      "images": [
+        {
+          "image": "/images/atm-rethink/line.webp",
+          "alt": "Line 9 page after the test: the waiting time, 4 minutes, sits at the top, above notices and stops, under a smaller map.",
+          "caption": "Line page after the test: waiting time first",
+          "width": 780,
+          "height": 1688,
+          "phone": true
+        }
+      ],
+      "live": [
+        {
+          "label": "Line 9 page",
+          "src": "html/line.html?line=9&position=cinque-giornate&rig=off",
+          "still": "/images/atm-rethink/screen-3.webp"
+        }
+      ]
+    },
+    {
+      "anchor": "disruptions",
+      "eyebrow": "Disruptions",
+      "heading": "A notice gives the reason, the duration and the line",
+      "layout": "split",
+      "body": "- **What I chose:** each notice says why, until when and where, in everyday words, attached to the line and stop you are already looking at.\n- **What I considered instead:** a separate section of notices, as in the current app, where you search for your own lines.\n- **What changed:** in the walkthrough, a rider looking at tram 9 saw a notice titled \"M3\" first. Notices for the selected line now come first.",
+      "images": [
+        {
+          "image": "/images/atm-rethink/notices.webp",
+          "alt": "List of notices: each one gives the reason, the duration, the lines and stops affected, and marks the rider's own lines.",
+          "caption": "Reason, duration and place in every notice",
+          "width": 780,
+          "height": 1688,
+          "phone": true
+        }
+      ],
+      "live": [
+        {
+          "label": "Home: happening now",
+          "src": "html/home.html?position=cinque-giornate&rig=off",
+          "still": "/images/atm-rethink/screen-4.webp"
+        },
+        {
+          "label": "All notices",
+          "src": "html/notices.html?rig=off",
+          "still": "/images/atm-rethink/screen-5.webp"
+        }
+      ]
+    },
+    {
+      "anchor": "gate",
+      "eyebrow": "At the gate",
+      "heading": "The ticket is ready before you reach the gate",
+      "layout": "grid",
+      "body": "- **What I chose:** near a station the ticket comes forward on its own and stays until you dismiss it. Nothing covers the code, and the result is explicit: read, not read, or still reading.\n- **What it answers:** in reviews and on site, queues started from phones: pop-ups over the ticket, low brightness, codes held too close.\n- **What design can't fix:** a slow reader. The app can only say what is happening.\n\nPick how the reader behaves, then tap the code in the prototype.",
+      "images": [
+        {
+          "image": "/images/atm-rethink/ticket.webp",
+          "alt": "Ticket screen: a large QR code with nothing covering it, remaining rides below and a short instruction for the reader.",
+          "caption": "The code, and nothing in front of it",
+          "width": 780,
+          "height": 1150,
+          "phone": true
+        },
+        {
+          "image": "/images/atm-rethink/gate-read.webp",
+          "alt": "Gate result, read: a green tick and the words \"Letto. Puoi passare.\"",
+          "caption": "Read",
+          "width": 780,
+          "height": 1310,
+          "phone": true
+        },
+        {
+          "image": "/images/atm-rethink/gate-failed.webp",
+          "alt": "Gate result, not read: the screen says the code was not read and what to do next.",
+          "caption": "Not read",
+          "width": 780,
+          "height": 1310,
+          "phone": true
+        }
+      ],
+      "live": [
+        {
+          "label": "Read at once",
+          "src": "html/pass.html?show=1&gate=lettura-rapida&rig=off",
+          "still": "/images/atm-rethink/screen-6.webp"
+        },
+        {
+          "label": "Not read",
+          "src": "html/pass.html?show=1&gate=non-letto&rig=off",
+          "still": "/images/atm-rethink/screen-7.webp"
+        },
+        {
+          "label": "Slow reader",
+          "src": "html/pass.html?show=1&gate=risposta-oltre-i-3-secondi&rig=off",
+          "still": "/images/atm-rethink/screen-8.webp"
+        }
+      ]
+    },
+    {
+      "anchor": "companions",
+      "eyebrow": "Travelling together",
+      "heading": "Pay for everyone, and each person gets their own ticket",
+      "layout": "split",
+      "body": "A contactless card is worth one ride per person, so one interviewee couldn't pay for her parents at the gate.\n\nIn the prototype you choose how many tickets you need and where to send them. I don't ask who the people are: no names, only a phone number or an email. Without a contact, the app doesn't issue the ticket and doesn't charge you.",
+      "images": [
+        {
+          "image": "/images/atm-rethink/companions.webp",
+          "alt": "Pay for companions: a counter set to 2 tickets, one contact field per ticket and a single pay button.",
+          "caption": "How many, and where to send them",
+          "width": 780,
+          "height": 960,
+          "phone": true
+        }
+      ],
+      "live": [
+        {
+          "label": "Pay for two people",
+          "src": "html/companions.html?tickets=2&rig=off",
+          "still": "/images/atm-rethink/screen-9.webp"
+        }
+      ]
+    },
+    {
+      "anchor": "retrospective",
+      "tocLabel": "Retrospective",
+      "eyebrow": "Something I would have done differently",
+      "heading": "I'd put the prototype in people's hands earlier",
+      "layout": "text",
+      "body": "I tested when the prototype was already built, so the missing time on the line page came up late. A rough version would have shown it weeks before.\n\nThe next change is to disruption notices. Today everyone on a line reads the same text. I'd show a notice only to riders whose trip crosses the affected stretch."
+    },
+    {
+      "anchor": "stats",
+      "layout": "stats",
+      "heading": "Key figures"
+    },
+    {
+      "anchor": "outcome",
+      "tocLabel": "Outcome",
+      "eyebrow": "Outcome",
+      "heading": "A working prototype, not a set of screens",
+      "layout": "text",
+      "body": "The result is a coded, navigable prototype with realistic but invented data, written against seven behaviour specs. It covers arrivals, uncertain times, disruptions, the gate and tickets for companions.\n\nIt is a study project: it has not been adopted by ATM and I have no usage data."
+    },
+    {
+      "anchor": "learnings",
+      "eyebrow": "What I learned",
+      "heading": "Three lessons I take from this project",
+      "layout": "text",
+      "body": "- **Let research remove ideas.** Dropping two assumptions gave the project its focus.\n- **An honest \"we don't know\" is a design decision.** It's more useful than a number that keeps moving.\n- **AI widens the options; choosing is my job.** It generated concepts and went through the test script, but it knew the prototype too well to stand in for a rider."
+    }
+  ],
+  "slug": "atm-rethink",
+  "live": {
+    "path": "prototypes/atm-rethink",
+    "title": "ATM rethink, working prototype in Italian",
+    "note": "This is the working prototype, in Italian, with invented data. Try it: tap the screens and the tabs."
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATM dentro un'app di percorso</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-view="plugin">
+  <div class="screen">
+    <!-- Nessun <app-chrome>: qui la casa non è di ATM. La cornice è dell'app ospite e sta
+         dentro <plugin-route>, che dichiara i suoi valori come suoi. -->
+    <plugin-route></plugin-route>
+  </div>
+
+  <aside class="rig">
+    <h2>Comandi del prototipo</h2>
+    <label class="switch">
+      <input type="checkbox" id="layer-switch" checked>
+      Livello ATM
+    </label>
+    <p class="rig__note">Spento: il percorso come lo dà l'app ospite da sola. Acceso: quello che ATM aggiunge sulla sua tratta.</p>
+  </aside>
+
+  <script src="../data/stops-and-arrivals.js"></script>
+  <script src="../data/line-stops.js"></script>
+  <script src="../data/network-lines.js"></script>
+  <script src="../data/service-disruptions.js"></script>
+  <script src="../data/rider-reports.js"></script>
+  <script src="../data/plugin-route.js"></script>
+  <script src="../js/waiting-time.js"></script>
+  <script src="../js/line-network.js"></script>
+  <script src="../js/components/line-badge/line-badge.js"></script>
+  <script src="../js/components/disruption-notices/disruption-notices.js"></script>
+  <script src="../js/components/service-ask/service-ask.js"></script>
+  <script src="../js/components/plugin-route/plugin-route.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

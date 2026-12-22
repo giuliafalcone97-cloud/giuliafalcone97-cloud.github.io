@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linea</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-view="line">
+  <div class="screen">
+    <app-chrome tab="linee" ground="fixed">
+      <stop-map slot="ground"></stop-map>
+      <section class="sheet">
+        <stop-arrivals lead-only hidden><p slot="context" class="line-wait-at"></p></stop-arrivals>
+        <line-detail></line-detail>
+      </section>
+    </app-chrome>
+  </div>
+
+  <script src="../data/stops-and-arrivals.js"></script>
+  <script src="../data/map-drawing.js"></script>
+  <script src="../data/network-lines.js"></script>
+  <script src="../data/line-stops.js"></script>
+  <script src="../data/favourites.js"></script>
+  <script src="../data/service-disruptions.js"></script>
+  <script src="../data/positions.js"></script>
+  <script src="../js/first-view.js"></script>
+  <script src="../js/waiting-time.js"></script>
+  <script src="../js/vendor/leaflet/leaflet.js"></script>
+  <script src="../js/line-network.js"></script>
+  <script src="../js/favourites.js"></script>
+  <script src="../js/city-drawing.js"></script>
+  <script src="../js/components/line-badge/line-badge.js"></script>
+  <script src="../js/components/favourite-star/favourite-star.js"></script>
+  <script src="../js/components/app-chrome/app-chrome.js"></script>
+  <script src="../js/components/stop-map/stop-map.js"></script>
+  <script src="../js/components/disruption-notices/disruption-notices.js"></script>
+  <script src="../js/components/line-notices/line-notices.js"></script>
+  <script src="../js/components/stop-arrivals/stop-arrivals.js"></script>
+  <script src="../js/components/line-detail/line-detail.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

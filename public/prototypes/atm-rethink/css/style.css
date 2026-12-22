@@ -1,0 +1,410 @@
+/* La pelle dell'app ATM, ricostruita dalle schermate in app-as-is/.
+   I nomi dei token non sono cambiati: cambiano i valori, e i componenti in js/components/
+   seguono senza essere toccati. */
+
+/* Ogni scheda della barra in alto è una pagina vera, e fra una pagina e l'altra il browser
+   mostra per un istante il vuoto: è quello che si vede come uno scatto, non l'attesa (i
+   caricamenti stanno fra 24 e 84 ms). Con questa riga il passaggio diventa una dissolvenza,
+   e la barra resta ferma perché ha un nome che vale in tutte e due le pagine
+   (app-chrome.js: .head e .tabs). Chi non la supporta — oggi Firefox — si comporta come prima.
+   Misurata il 17/12/2026: 180 ms è il punto in cui non si vede più lo stacco e non si aspetta. */
+@view-transition { navigation: auto; }
+
+::view-transition-group(*) { animation-duration: 180ms; }
+
+/* Chi ha chiesto meno animazioni non le vuole nemmeno qui: resta lo stacco di prima, che è
+   comunque meno fastidioso del movimento per chi soffre di vertigini. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+:root {
+  /* Palette ATM — campionata in sRGB dalle schermate in app-as-is/
+     (fino al 01/12/2026 i valori erano quelli grezzi, meno saturi). M2 e M5 sono più scuri del
+     vero perché il numero bianco si legga (WCAG AA). Il rosso è il colore delle
+     azioni e dei collegamenti, il verde dice "regolare", il rosso scuro dice che qualcosa
+     non va. Il fondo è il bianco caldo della Home, le schede sono bianche piene. */
+  --bg: #fef3ee;
+  --tint: #fef3ee;
+  --card: #ffffff;
+  --line: #dfe2e8;
+  --text: #1d2939;
+  --muted: #5f6b7d;
+  --accent: #ce3700;
+  --ok: #1f7a4d;
+  --ok-bg: #d0fadf;
+  --warn: #b3261e;
+  --warn-bg: #fde3e2;
+  --warn-line: #f3bdb9;
+  /* Il fondo della categoria scelta, nell'elenco delle linee. */
+  --chosen-bg: #f1f2f6;
+  /* Il giallo dell'avviso di ATM è un fondo, mai un testo, e non è quello della regola 10. */
+  --notice: #fbd04b;
+
+  /* I colori delle linee della metropolitana e il bordo di quelle di superficie. */
+  --line-m1: #e30e21;
+  --line-m2: #4f7d24;
+  --line-m3: #f5a800;
+  --line-m4: #1b3b6a;
+  --line-m5: #7f6ca9;
+  --line-surface: #f58220;
+
+  /* Il territorio della funzione nuova — instructions/style.md regole 8 e 10.
+     Il titolo di viaggio e il tornello stanno su fondo scuro; le azioni lì sono
+     dell'arancio ATM, come nel resto dell'app (Giulia, 09/12/2026). Il navy è quello della scheda "Cose da sapere" di ATM, non è un
+     colore importato. */
+  --ink: #1d2939;
+  --ink-card: #27354a;
+  --ink-text: #ffffff;
+  --ink-muted: #a9b8cc;
+  --ink-line: #2d3f5b;
+  --ink-ok: #6ee7a0;
+  --ink-warn: #ff7a55;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 0.875rem;
+  --space-xl: 1.25rem;
+
+  --text-size-small: 13px;
+  --text-size-body: 14px;
+  --text-size-section: 15px;
+  /* Il nome della fermata in testa al foglio: più piccolo del titolo di una schermata,
+     perché lì il titolo è il numero grande dei minuti. */
+  --text-size-head: 20px;
+  --text-size-code: 16px;
+
+  /* Tipografia di servizio: quella dell'app ospite. ATM usa un grottesco geometrico dalle
+     terminazioni morbide, licenziato; foundation.md §2 non ammette risorse esterne, quindi
+     resta lo stack di sistema con i pesi e la spaziatura che le somigliano. */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-title: 700;
+  --tracking-title: -0.015em;
+  --text-size-title: 26px;
+
+  /* Tipografia della funzione nuova — moodboard/2, pesante e serrata. Resta sui numeri e
+     sui verdetti: i minuti all'arrivo, le corse rimaste, l'esito al tornello. */
+  --font-display: "Helvetica Neue", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --weight-display: 900;
+  --tracking-display: -0.035em;
+  --text-size-display: 32px;
+  /* La riga grande in cima a una schermata: una sola per schermata (style.md regola 13).
+     I numeri dell'elenco restano a --text-size-display, più piccoli di lei. */
+  --text-size-lead: 46px;
+
+  /* Tre raggi e basta: il piccolo per controlli, pillole e riquadri dentro una scheda,
+     il medio per le schede, il grande per i fogli. Quello che era 6, 7 e 8px scritto a
+     mano è il piccolo; 11 e 12px sono il medio (style.md regola 18). */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  /* L'anello di fuoco si scriveva in 32 posti: il valore sta qui, l'offset resta di chi
+     lo usa, perché dipende da quanto spazio ha intorno. */
+  --focus-ring: 2px solid var(--accent);
+  --shadow-card: 0 2px 10px rgba(29, 41, 57, .08);
+  --control-size: 20px;
+
+  /* Quanta mappa si vede, ferma, prima che cominci il foglio della fermata. La legge
+     <app-chrome ground="fixed">, che fa cominciare il foglio a quella misura. */
+  --map-strip: 240px;
+
+  /* Quanto resta del foglio quando è appena accennato: una scheda della fermata. */
+  --sheet-peek: 272px;
+
+  /* Come si muove il cassetto, misurato fotogramma per fotogramma su moodboard/19 (Aimo
+     Park, are.na/block/24738257): al rilascio fa il 60% della strada in un decimo di
+     secondo e poi si posa piano, senza rimbalzo, per mezzo secondo in tutto. Il foglio e
+     quello che è appeso alla striscia di mappa si muovono insieme. Mentre il dito trascina
+     la durata va a zero, perché lì il foglio è il dito.
+     La durata è 0,35s e non il mezzo secondo misurato (Giulia, 16/12/2026): nella reference
+     il movimento parte dalla velocità del dito, qui riparte da fermo e la coda lunga si
+     sentirebbe come un ritardo. */
+  --map-ease: .35s;
+  --sheet-curve: cubic-bezier(.25, 1, .5, 1);
+
+  /* La città disegnata, con i colori di moodboard/15: terra chiara, strade azzurre, il velo
+     blu fuori dalla zona, il percorso che da azzurro diventa blu scuro. */
+  --map-ground: #e6e9ee;
+  --map-block: #f5f1e8;
+  --map-building: #ece6d9;
+  --map-road: #a7b9d6;
+  --map-halo: #ffffff;
+  --map-outside: #6f88c4;
+  /* Il percorso e la linea disegnati sulla mappa portano l'arancione del servizio, non un blu
+     da app di mappe: sulla mappa la stessa linea che nell'elenco delle fermate ha la guida
+     arancione (--line-surface) era blu, e la stessa cosa va disegnata allo stesso modo
+     (style.md regola 18). Dal chiaro allo scuro resta il verso: di qui si parte, lì si arriva. */
+  --route-start: #f58220;
+  --route-end: #ce3700;
+  /* Dove sei resta blu: non è una linea del servizio ma il puntino di chi guarda, ed è la sola
+     cosa sulla mappa che non appartiene ad ATM. */
+  --here-dot: #3b96ff;
+  --map-edge: #d4d9e2;
+  --map-park: #a9dfb1;
+  --map-park-ink: #3f7040;
+  --map-water: #8eb2f7;
+  --map-ink: #56606f;
+
+  --desk: #dcd6d1;
+  --phone-width: 390px;
+  --phone-height: 844px;
+  --phone-radius: 44px;
+}
+
+/* Come si indossa: una regola CSS che ridichiara questi nomi su una superficie scura —
+   `--bg: var(--ink)`, `--text: var(--ink-text)` e così via; --accent resta l'arancio ATM.
+   Quello che sta dentro continua a leggere --text e --accent senza sapere di essere su
+   fondo scuro. La ridichiarazione sta dentro i tre componenti che hanno una superficie
+   scura (titolo portato avanti, titolo di viaggio, esito al tornello) e non qui, perché
+   le proprietà personalizzate attraversano lo shadow DOM mentre le classi no. */
+
+/* Il fondo è bianco su tutte le schermate tranne la Home, che è fatta di schede bianche e
+   senza un fondo leggero non le staccherebbe da niente (Giulia, 16/12/2026, dopo averla
+   provata bianca). Testata e barra delle schede restano bianche dappertutto, Home compresa
+   (Giulia, 16/12/2026): il caldo è il fondo del corpo, non la cornice. */
+.screen { --bg: #ffffff; }
+body[data-view="home"] .screen { --bg: var(--tint); }
+
+* { box-sizing: border-box; }
+
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--text);
+  font: 16px/1.45 var(--font-ui);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+/* Il telefono: una misura fissa che scorre dentro la propria cornice, così quello che sta
+   dentro lo schermo e quello per cui si deve scorrere sono gli stessi qui e sul telefono.
+   Lo scorrimento è dentro <app-chrome>, perché le barre restano ferme. */
+.screen {
+  /* Il riquadro di riferimento dello schermo: quello che copre tutto il telefono (l'esito
+     al tornello) si ancora qui, non al centro della finestra. */
+  position: relative;
+  width: var(--phone-width);
+  height: min(var(--phone-height), calc(100vh - 48px));
+  overflow: hidden;
+  background: var(--bg);
+  border: 10px solid #000;
+  border-radius: var(--phone-radius);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .35);
+}
+
+/* I comandi del prototipo stanno fuori dal telefono: non fanno parte dell'app, servono a
+   mettere la schermata nello stato che si vuole vedere. Durante uno user test spariscono
+   (?rig=off): la persona leggeva nelle tendine cosa stava per succedere. */
+body[data-rig="off"] .rig { display: none; }
+.rig {
+  width: 260px;
+  align-self: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.rig h2 {
+  margin: 0;
+  font-size: var(--text-size-small);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-size-small);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+h1 {
+  margin: 2px 0 0;
+  font-size: var(--text-size-title);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-title);
+  line-height: 1.12;
+}
+.muted { color: var(--muted); margin: 4px 0 0; font-size: var(--text-size-body); }
+
+/* La scheda Cerca: la mappa è il terreno (style.md regola 1), riempie lo schermo e non si
+   muove. Il foglio della fermata le sta sopra dal basso e scorre per conto proprio: dove
+   comincia è dichiarato in --map-strip, e <app-chrome ground="fixed"> ne tiene conto. */
+/* Il cassetto (Figma "prova", Arrivi alla fermata): da bordo a bordo, arrotondato solo in alto,
+   senza bordo né ombra, poggiato sulla barra delle schede. */
+.sheet {
+  background: var(--bg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  /* Arriva fino alla barra anche quando ha poco da mostrare, e non si stringe quando ne ha tanto. */
+  min-height: 100%;
+  flex: none;
+  padding: var(--space-sm) var(--space-lg) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+.sheet[hidden] { display: none; }
+
+/* La presa si trascina e si tocca (moodboard/12 e 16): è l'unico comando che apre e
+   chiude il foglio, e porta tutte e tre le altezze. L'area toccabile è più alta della
+   riga che si vede, se no prenderla sarebbe un esercizio di mira. */
+.sheet__grip {
+  width: 72px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  margin: -4px auto 0;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.sheet__grip::before {
+  content: "";
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.sheet__grip:active { cursor: grabbing; }
+
+/* La testata del foglio sono le schede delle fermate (moodboard/18): una al centro, il bordo
+   della prossima in vista. Resta in cima mentre gli arrivi scorrono, perché deve restare
+   scritto di quale fermata sono. Il fondo è quello del foglio e arriva ai suoi bordi, così
+   quello che scorre le passa dietro. */
+.screen__head { position: relative; }
+.sheet > .screen__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: calc(-1 * var(--space-sm)) calc(-1 * var(--space-lg)) calc(-1 * var(--space-md));
+  padding-top: var(--space-sm);
+  background: var(--bg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* L'azione principale resta appoggiata in basso e la lista le scorre sotto: è come si
+   comporta "Vai all'acquisto" nella scheda Viaggia dell'app ATM. */
+.screen__foot--primary {
+  position: sticky;
+  bottom: -28px;
+  margin-bottom: -28px;
+  padding-bottom: 28px;
+  padding-top: var(--space-md);
+  background: var(--bg);
+}
+
+/* Provato e tolto: l'azione principale appoggiata in fondo al pannello (Waymo, Expedia)
+   qui copriva mezzo pannello, perché il nostro è alto 300px e non una schermata intera.
+   Resta in fondo al contenuto, dove si arriva scorrendo. */
+
+/* Quello che galleggia sulla mappa: la ricerca in alto, come nell'app ATM
+   (app-as-is/cerca-mappa/), e l'avviso in basso, su una riga sola. */
+.search, .flagged {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+}
+/* A destra della ricerca c'è il quadrato di "Calcola percorso", come nell'app ATM. */
+.search { top: 12px; right: 68px; z-index: 700; }
+.plan-link {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 700;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .16);
+}
+.plan-link svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.flagged { bottom: calc(100% - var(--map-strip) + 12px); z-index: 550; transition: bottom var(--map-ease) var(--sheet-curve); }
+.flagged[hidden], .search[hidden], .plan-link[hidden] { display: none; }
+/* Con il foglio aperto gli avvisi sono già lì dentro: sulla mappa stanno solo quando è basso. */
+body[data-sheet="half"] .flagged, body[data-sheet="full"] .flagged, body[data-sheet="full"] .search, body[data-sheet="full"] .plan-link,
+body.route-open .flagged, body.route-open .search, body.route-open .plan-link { display: none; }
+/* Arrivando agli avvisi per esteso, la testata che resta in cima non li copre. */
+disruption-notices:not([compact]) { scroll-margin-top: 150px; }
+
+/* Il foglio della fermata ha tre altezze, come i bottom sheet delle reference
+   (moodboard/12, moodboard/15): appena accennato, a metà, e aperto sopra la mappa. Il
+   trascinamento le attraversa e al rilascio il foglio si ferma sulla più vicina.
+   --sheet-peek è quello che occupa la scheda della fermata; i 72 dell'ultimo sono
+   la striscia di mappa che resta comunque, perché la mappa è il terreno (regola 1) e non
+   sparisce mai del tutto. */
+body[data-view="arrivals"] .screen, body[data-view="line"] .screen { --body-pad-top: 0; }
+/* La mappa più bassa: in cima al foglio c'è l'attesa, e deve vedersi con le prime fermate
+   (test del 14/12/2026, finding 3). */
+body[data-view="line"] .screen { --map-strip: 200px; }
+.line-wait-at { margin: 0; color: var(--muted); }
+body[data-view="line"] .sheet { padding-top: var(--space-xl); }
+body[data-sheet="peek"] .screen { --map-strip: calc(100% - var(--sheet-peek)); --card-more: flex; }
+body[data-sheet="half"] .screen { --map-strip: 240px; }
+body[data-sheet="full"] .screen { --map-strip: 72px; --map-tools: none; }
+body[data-sheet="peek"] .sheet > *:not(.screen__head) { display: none; }
+body[data-sheet="peek"] .sheet { padding-bottom: 0; }
+/* Mentre il dito trascina non c'è niente da addolcire: il foglio è il dito. */
+body.sheet-dragging .screen { --map-ease: 0s; }
+body.sheet-dragging { cursor: grabbing; user-select: none; }
+
+.button {
+  display: block;
+  text-align: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 15px;
+  border-radius: var(--radius-md);
+}
+.button--quiet {
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.switch { color: var(--muted); font-size: var(--text-size-small); display: flex; flex-direction: column; gap: 6px; }
+.rig__act { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+a.rig__act { text-align: center; text-decoration: none; }
+.rig__act:disabled { color: var(--muted); cursor: not-allowed; }
+.rig__note { margin: 0; color: var(--muted); font-size: var(--text-size-small); }
+.switch select {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+
+/* Su un telefono vero non c'è cornice da disegnare: lo schermo è lo schermo, e i comandi
+   del prototipo finiscono sotto. */
+@media (max-width: 520px) {
+  body { display: block; padding: 0; background: var(--bg); }
+  .screen {
+    width: auto;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .rig { width: auto; border-radius: 0; border-width: 1px 0 0; }
+}

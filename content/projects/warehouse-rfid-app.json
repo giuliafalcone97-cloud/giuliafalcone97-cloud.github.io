@@ -1,12 +1,15 @@
 {
-  "title": "Warehouse RFID app",
-  "status": "external",
-  "order": 2,
+  "title": "Warehouse App: B2B logistics from scratch",
+  "shortTitle": "Warehouse App",
+  "status": "locked",
+  "order": 4,
   "externalUrl": "https://giuliafalcone.framer.website/logistic-project",
   "card": {
     "title": "Warehouse RFID app",
     "line": "Luxury fashion group, built from scratch",
-    "role": "Lead UX/UI designer"
+    "role": "Lead UX/UI designer",
+    "image": "",
+    "imageAlt": ""
   },
   "slug": "warehouse-rfid-app"
 }
