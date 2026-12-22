@@ -7,7 +7,14 @@
   "card": {
     "title": "ATM rethink",
     "line": "Milan's transit app redesigned for the two moments people open it: at the stop and at the gate",
-    "role": "Research, UX/UI and coded prototype"
+    "role": "Research, UX/UI and coded prototype",
+    "visual": "phone",
+    "xray": [
+      "Individual project",
+      "4 interviews, ~95 reviews",
+      "75 concepts cut to 14",
+      "7 behaviour specs, then code"
+    ]
   },
   "meta": {
     "description": "Concept redesign of Milan's public transport app: interviews, field observation, 95 reviews and a coded prototype focused on waiting times, disruptions and the gate."

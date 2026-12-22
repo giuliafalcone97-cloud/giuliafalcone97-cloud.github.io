@@ -43,7 +43,89 @@
         "title": "Simple at scale",
         "text": "I turn complex workflows into clear screens and design systems that keep products consistent and fast to build."
       }
-    ]
+    ],
+    "chat": {
+      "title": "Hi, I'm Giulia, an AI-first product designer.",
+      "place": "I'm based in Milan",
+      "clock": "It's {time} here in Milan",
+      "messages": [
+        "I like making complex products feel simple, useful and good to look at.",
+        "My work is all here. What would you like to know?"
+      ],
+      "options": [
+        {
+          "ask": "Can I try something?",
+          "reply": [
+            "Yes. The ATM app is a working prototype, so I've opened it for you.",
+            "It's in Italian. Tap around, you can't break it."
+          ],
+          "show": "atm-rethink",
+          "action": "live",
+          "links": [
+            {
+              "label": "Read the case study",
+              "href": "/work/atm-rethink/"
+            }
+          ]
+        },
+        {
+          "ask": "How do you work?",
+          "reply": [
+            "I start in the field, on-site with the people who use the product, and I validate every flow with them.",
+            "AI speeds up research synthesis and prototypes. Creative direction, polish and the final check are mine.",
+            "Then I turn complex workflows into clear screens and design systems that stay consistent and fast to build."
+          ],
+          "links": []
+        },
+        {
+          "ask": "Why are some projects locked?",
+          "reply": [
+            "They're client work, so I share them on request.",
+            "One password opens both. Write to me and I'll send it to you."
+          ],
+          "show": "token-reward-system",
+          "links": [
+            {
+              "label": "Ask for the password",
+              "href": "mailto:giulia.falcone97@hotmail.it?subject=Portfolio%20password"
+            }
+          ]
+        },
+        {
+          "ask": "What have you done so far?",
+          "reply": [
+            "4+ years designing complex B2B software from scratch, from on-site research to release.",
+            "Logistics, B2B e-commerce and art tech. Right now I'm collaborating with Neve studio."
+          ],
+          "links": [
+            {
+              "label": "More about me",
+              "href": "/about/"
+            },
+            {
+              "label": "Resume",
+              "href": "https://docs.google.com/document/d/e/2PACX-1vQjRixfUHwT1032x-hYUPNBE1mxc8qI9wLW-BWlT2n-pt5y1S92LoyUocamk5MNspbznEB4H4u9w4fr/pub"
+            }
+          ]
+        },
+        {
+          "ask": "Get in touch",
+          "reply": [
+            "Gladly. Let's make something together."
+          ],
+          "links": [
+            {
+              "label": "Email",
+              "href": "mailto:giulia.falcone97@hotmail.it"
+            },
+            {
+              "label": "LinkedIn",
+              "href": "https://www.linkedin.com/in/giulia-falcone-809481209"
+            }
+          ]
+        }
+      ]
+    }
   },
   "about": {
     "title": "About",

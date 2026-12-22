@@ -97,7 +97,7 @@ function link(href, label, attrs = "") {
 }
 
 // ---------- layout ----------
-function layout({ title, description, path, body, noindex = false, socialImage, bodyClass = "" }) {
+function layout({ title, description, path, body, noindex = false, socialImage, bodyClass = "", home = false }) {
   const url = `${ORIGIN}${path}`;
   const og = socialImage ? `${ORIGIN}${socialImage}` : "";
   const nav = site.nav
@@ -132,13 +132,13 @@ ${noindex ? '<meta name="robots" content="noindex">' : ""}
 ${og ? `<meta property="og:image" content="${esc(og)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/site.css">${home ? '\n<link rel="stylesheet" href="/css/home.css">' : ""}
 </head>
 <body class="${bodyClass}">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="container site-header__inner">
-    <a class="site-name" href="/">${esc(site.name)}</a>
+    ${home ? lockup() : `<a class="site-name" href="/">${esc(site.name)}</a>`}
     <nav aria-label="Main">
       <ul class="nav">${nav}</ul>
     </nav>
@@ -147,14 +147,14 @@ ${og ? `<meta property="og:image" content="${esc(og)}"><meta name="twitter:card"
 <main id="main" tabindex="-1">
 ${body}
 </main>
-<footer class="site-footer" id="contact">
+${home ? "" : `<footer class="site-footer" id="contact">
   <div class="container">
     <h2 class="site-footer__title">${esc(site.footer.title)}</h2>
     <p class="site-footer__lead">${inline(site.footer.lead)}</p>
     <ul class="contact-links">${contacts}</ul>
     <p class="site-footer__copy">© ${new Date().getFullYear()} ${esc(site.name)}</p>
   </div>
-</footer>
+</footer>`}
 </body>
 </html>`;
 }
@@ -167,46 +167,91 @@ function cardHref(p) {
   return null;
 }
 
-function badge(p) {
-  const map = { nda: "NDA", "coming-soon": "Coming soon", draft: PREVIEW ? "Draft" : "", external: "", locked: lockReady || PREVIEW ? "Password on request" : "" };
-  const label = p.status === "nda" ? p.card?.badge || "NDA" : map[p.status];
-  return label ? `<span class="badge badge--${esc(p.status)}">${esc(label)}</span>` : "";
+// Name lockup: pixel first name, script surname.
+function lockup() {
+  const [first, ...last] = site.name.split(" ");
+  return `<a class="lockup" href="/" aria-label="${esc(site.name)}"><span class="lockup__pixel" aria-hidden="true">${esc(first)}</span><span class="lockup__script" aria-hidden="true">${esc(last.join(" "))}</span></a>`;
 }
+
+// Drawn or recorded visuals of the homepage cards. Locked and NDA projects never show real screens.
+const VISUALS = {
+  phone: (p) => {
+    const dir = `/images/${p.slug}`;
+    return `<div class="phones"><img class="phone phone--side" src="${dir}/notices.webp" alt="" width="780" height="1688" loading="lazy">
+      <div class="phone phone--main"><video data-motion muted loop playsinline preload="metadata" poster="${dir}/home.webp" src="${dir}/walkthrough.mp4" aria-label="Recording of the prototype: the home screen, a stop without a reliable time, the tram line and the ticket at the gate"></video></div>
+      <img class="phone phone--side" src="${dir}/pass.webp" alt="" width="780" height="1688" loading="lazy"></div>`;
+  },
+  catalogue: () => {
+    const goods = [
+      '<path d="M0-26c-16-12-34 0-32 22 2 20 16 34 32 28 16 6 30-8 32-28 2-22-16-34-32-22z"/><path d="M0-26c0-10 5-17 13-20"/>',
+      '<rect x="-38" y="-16" width="76" height="32" rx="16" transform="rotate(-35)"/><path d="M0-16V16" transform="rotate(-35)"/>',
+      '<path d="M0-14 42 20H-42Z"/><path d="M0-14v-8c10-2 12-18 0-18-7 0-10 4-10 9"/>',
+      '<path d="M-28-20h50v26c0 14-9 22-25 22s-25-8-25-22z"/><path d="M22-12h8c14 0 14 24 0 24h-9"/>',
+    ];
+    let tiles = "";
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++)
+      tiles += `<g transform="translate(${80 + c * 160} ${83 + r * 167})"><rect x="-72" y="-75" width="144" height="150" fill="#fff"/><g fill="none" stroke="#121212" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${goods[(c + r * 2) % 4]}</g></g>`;
+    return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tiles}<rect class="pick" x="8" y="8" width="144" height="150" fill="none" stroke="#2b32ff" stroke-width="10"/></svg>`;
+  },
+  token: () => {
+    const petals = Array.from({ length: 24 }, (_, i) => `<ellipse rx="118" ry="44" transform="rotate(${i * 7.5})"/>`).join("");
+    return `<div class="coin"><svg viewBox="-200 -200 400 400" aria-hidden="true"><circle r="190" fill="#2b32ff"/><circle r="172" fill="none" stroke="#fff" stroke-width="2"/><circle r="160" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="2 8.05"/><g class="rosette" fill="none" stroke="#fff" stroke-width="1.4">${petals}</g><circle r="34" fill="#fdd131"/></svg></div>`;
+  },
+  rfid: () => {
+    const boxes = (fill, stroke) => Array.from({ length: 9 }, (_, i) => {
+      const h = [150, 96, 124][i % 3];
+      return `<g transform="translate(${i * 180 - 360} ${372 - h})"><rect width="128" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="4"/><path d="M50 0v26h28V0" fill="none" stroke="${stroke}" stroke-width="4"/></g>`;
+    }).join("");
+    return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="before"><rect width="400" height="500"/></clipPath><clipPath id="after"><rect x="400" width="400" height="500"/></clipPath></defs>
+      <path d="M0 374h800" stroke="#fff" stroke-width="4"/>
+      <g clip-path="url(#before)"><g class="belt">${boxes("none", "#fff")}</g></g><g clip-path="url(#after)"><g class="belt">${boxes("#22ff7a", "#121212")}</g></g>
+      <g fill="none" stroke="#22ff7a" stroke-width="4">${[60, 110, 160].map((r, i) => `<path class="wave" style="animation-delay:${i * 0.3}s" d="M${400 - r} 190A${r} ${r} 0 0 1 ${400 + r} 190"/>`).join("")}</g>
+      <path d="M400 190V440" stroke="#22ff7a" stroke-width="8"/></svg>`;
+  },
+};
+
+const LOCK_ICON = '<svg class="lock-icon" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1" fill="currentColor"/></svg>';
 
 function projectCard(p) {
   const c = p.card || {};
   const href = cardHref(p);
   const title = esc(c.title || p.title);
-  const label = badge(p) || (href ? `<span class="badge">Case study</span>` : "<span></span>");
-  return `<li class="row${href ? " row--linked" : ""}">${label}
-    <div>
-      <h3 class="row__title">${href ? `<a href="${esc(href)}" class="card__link"${/^https?:/.test(href) ? ' rel="noopener"' : ""}>${title}</a>` : title}</h3>
-      <p class="row__line">${inline(c.line || "")}</p>
-      <p class="row__role">${esc(c.role || "")}</p>
-    </div></li>`;
+  const shut = p.status === "locked" || p.status === "nda";
+  const state = shut ? `<span class="work__state">${LOCK_ICON}${esc(p.status === "nda" ? c.badge || "Under NDA" : lockReady || PREVIEW ? "Password on request" : "Case study")}</span>` : "";
+  const live = p.live ? ` data-live="/${esc(p.live.path)}/html/home.html?position=cinque-giornate&amp;rig=off" data-live-title="${esc(p.live.title)}"` : "";
+  return `<li class="work work--${esc(c.visual || "plain")}" id="card-${esc(p.slug)}">
+    <div class="shot"${live}><div class="shot__media">${VISUALS[c.visual] ? VISUALS[c.visual](p) : ""}</div>
+      ${(c.xray || []).length ? `<ul class="xray">${c.xray.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${p.live ? '<button type="button" class="chip chip--solid shot__try" data-try hidden>Try it here</button>' : ""}
+    </div>
+    <div class="work__text"><h3>${href ? `<a href="${esc(href)}"${/^https?:/.test(href) ? ' rel="noopener"' : ""}>${title}</a>` : title}</h3>${state}
+      <p>${inline(c.line || "")}</p></div></li>`;
 }
 
 function home() {
   const listed = projects.filter((p) => p.status !== "draft" || PREVIEW || p.externalUrl);
-  const h = site.home;
-  const principles = (h.principles || [])
-    .map((pr) => `<li class="principle"><span class="principle__num">${esc(pr.number)}</span><h3>${esc(pr.title)}</h3>${md(pr.text)}</li>`)
-    .join("");
-  const body = `
-<section class="hero container" aria-labelledby="hero-title">
-  <h1 id="hero-title" class="hero__title">${esc(h.title)}</h1>
-  <div class="hero__lead">${md(h.lead)}</div>
+  const c = site.home.chat;
+  const anchor = (l) => `<a class="chip" href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' rel="noopener"' : ""}>${esc(l.label)}</a>`;
+  const body = `<div class="desk">
+<section class="talk" aria-label="Introduction">
+  <div class="log" role="log" tabindex="0" aria-label="Conversation" data-log>
+    <h1 class="msg">${esc(c.title)}</h1>
+    <p class="msg" data-clock="${esc(c.clock)}">${esc(c.place)}</p>
+    ${c.messages.map((m) => `<p class="msg">${esc(m)}</p>`).join("")}
+  </div>
+  <div class="asks" data-asks role="group" aria-label="Ask me">${c.options.map((o, i) => `<button type="button" class="chip" data-ask="${i}">${esc(o.ask)}</button>`).join("")}</div>
+  <div hidden>${c.options.map((o, i) => `<div data-answer="${i}" data-show="${esc(o.show || "")}" data-action="${esc(o.action || "")}">${o.reply.map((r) => `<p class="msg">${esc(r)}</p>`).join("")}${o.links.length ? `<p class="links">${o.links.map(anchor).join("")}</p>` : ""}</div>`).join("")}</div>
+  <div class="tools"><button type="button" class="switch" role="switch" aria-checked="false" data-xray><span class="switch__track"></span>X-ray the projects</button><button type="button" class="pause" data-pause>Pause motion</button></div>
 </section>
-<section class="container section" id="work" aria-labelledby="work-title">
-  <h2 id="work-title" class="section__title section__title--label">${esc(h.workTitle)}</h2>
-  <ul class="rows">${listed.map(projectCard).join("")}</ul>
-</section>
-${principles ? `<section class="container section" aria-labelledby="philosophy-title">
-  <p class="eyebrow">${esc(h.philosophyEyebrow || "")}</p>
-  <h2 id="philosophy-title" class="section__title">${esc(h.philosophyTitle)}</h2>
-  <ol class="principles">${principles}</ol>
-</section>` : ""}`;
-  return layout({ title: site.seo.title, description: site.seo.description, path: "/", body, socialImage: site.seo.socialImage });
+<div class="side">
+  <section id="work" aria-labelledby="work-title"><h2 id="work-title" class="visually-hidden">${esc(site.home.workTitle)}</h2>
+  <ul class="works">${listed.map(projectCard).join("")}</ul></section>
+  <footer class="hello" id="contact"><h2>${esc(site.footer.title)}</h2>
+    <p class="links">${[["Email", `mailto:${site.contact.email}`], ["LinkedIn", site.contact.linkedin], [site.contact.cvLabel || "CV", site.contact.cv]].filter((x) => x[1]).map(([label, href]) => anchor({ label, href })).join("")}</p>
+    <p>© ${new Date().getFullYear()} ${esc(site.name)}</p></footer>
+</div></div>
+<script src="/js/home.js" defer></script>`;
+  return layout({ title: site.seo.title, description: site.seo.description, path: "/", body, socialImage: site.seo.socialImage, bodyClass: "home", home: true });
 }
 
 // ---------- about ----------
@@ -435,7 +480,7 @@ function write(path, text) {
   const file = join(OUT, ROOT_FILES.has(path) ? "" : BASE, path === "root-index" ? "index.html" : path);
   mkdirSync(dirname(file), { recursive: true });
   // Internal links are written as "/..." in the content; add the base path here.
-  const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset|data-src|data-still|data-file)=")\/(?!\/)/g, `$1${BASE}/`) : text;
+  const out = path.endsWith(".html") ? text.replace(/(\s(?:href|src|srcset|poster|data-live|data-src|data-still|data-file)=")\/(?!\/)/g, `$1${BASE}/`) : text;
   writeFileSync(file, out);
 }
 

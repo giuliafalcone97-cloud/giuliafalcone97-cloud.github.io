@@ -49,6 +49,8 @@ content:
           - { name: role, label: My role, type: string }
           - { name: image, label: Card image, type: image }
           - { name: imageAlt, label: Card image alt text, type: string }
+          - { name: visual, label: "Drawn visual (phone, catalogue, token, rfid)", type: string }
+          - { name: xray, label: X-ray labels, type: string, list: true }
       - name: meta
         label: SEO
         type: object
@@ -167,6 +169,30 @@ content:
               - { name: number, label: Number, type: string }
               - { name: title, label: Title, type: string }
               - { name: text, label: Text, type: text }
+          - name: chat
+            label: Conversation on the homepage
+            type: object
+            fields:
+              - { name: title, label: First message (H1), type: string }
+              - { name: place, label: Place (shown without JavaScript), type: string }
+              - { name: clock, label: "Clock message, {time} is the time in Milan", type: string }
+              - { name: messages, label: Other opening messages, type: string, list: true }
+              - name: options
+                label: Questions and answers
+                type: object
+                list: true
+                fields:
+                  - { name: ask, label: Question, type: string }
+                  - { name: reply, label: Answers, type: string, list: true }
+                  - { name: show, label: Project to scroll to (file name without .json), type: string }
+                  - { name: action, label: "Action (live = open the prototype)", type: string }
+                  - name: links
+                    label: Links
+                    type: object
+                    list: true
+                    fields:
+                      - { name: label, label: Label, type: string }
+                      - { name: href, label: Link, type: string }
       - name: about
         label: About page
         type: object

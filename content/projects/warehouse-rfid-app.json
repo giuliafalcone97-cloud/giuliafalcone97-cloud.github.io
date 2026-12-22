@@ -9,7 +9,13 @@
     "line": "Luxury fashion group, built from scratch",
     "role": "Lead UX/UI designer",
     "image": "",
-    "imageAlt": ""
+    "imageAlt": "",
+    "visual": "rfid",
+    "xray": [
+      "Lead UX/UI designer",
+      "Luxury fashion group",
+      "Built from scratch"
+    ]
   },
   "slug": "warehouse-rfid-app"
 }

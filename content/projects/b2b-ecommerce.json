@@ -7,7 +7,13 @@
     "title": "B2B e-commerce",
     "line": "Professional buyers in food, pharma, retail and horeca",
     "role": "Product designer",
-    "badge": "Under NDA"
+    "badge": "Under NDA",
+    "visual": "catalogue",
+    "xray": [
+      "Product designer",
+      "Food, pharma, retail, horeca",
+      "Details under NDA"
+    ]
   },
   "slug": "b2b-ecommerce"
 }
